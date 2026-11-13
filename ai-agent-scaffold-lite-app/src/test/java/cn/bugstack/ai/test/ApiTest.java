@@ -1,4 +1,6 @@
 package cn.bugstack.ai.test;
+
+import cn.bugstack.ai.test.support.TestEnvironment;
 import cn.bugstack.ai.domain.agent.service.armory.matter.patch.MySpringAI;
 import com.alibaba.fastjson.JSON;
 import com.google.adk.agents.LlmAgent;
@@ -43,7 +45,7 @@ public class ApiTest {
 
         OpenAiApi openAiApi = OpenAiApi.builder()
                 .baseUrl("https://apis.itedus.cn")
-                .apiKey("${ITEDUS_TEST_API_KEY}")
+                .apiKey(TestEnvironment.require("ITEDUS_TEST_API_KEY"))
                 .completionsPath("v1/chat/completions")
                 .embeddingsPath("v1/embeddings")
                 .build();

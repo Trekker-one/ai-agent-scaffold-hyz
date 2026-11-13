@@ -9,15 +9,19 @@ import com.google.adk.models.springai.MessageConverter;
 import com.google.adk.models.springai.error.SpringAIErrorMapper;
 import com.google.adk.models.springai.observability.SpringAIObservabilityHandler;
 import com.google.adk.models.springai.properties.SpringAIProperties;
-import io.reactivex.rxjava3.core.BackpressureStrategy;
+import com.google.genai.types.Content;
+import com.google.genai.types.Part;
 import io.reactivex.rxjava3.core.Flowable;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.MessageAggregator;
 import org.springframework.ai.chat.model.StreamingChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
 import reactor.core.publisher.Flux;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Spring AI 补丁
@@ -180,60 +184,44 @@ public class MySpringAI extends BaseLlm {
     }
 
     private Flowable<LlmResponse> generateStreamingContent(LlmRequest llmRequest) {
-        SpringAIObservabilityHandler.RequestContext context =
-                observabilityHandler.startRequest(model(), "streaming");
+        // 延迟到订阅时启动；Reactive Streams 桥接会将下游取消传回模型 HTTP 请求。
+        return Flowable.defer(() -> {
+            SpringAIObservabilityHandler.RequestContext context =
+                    observabilityHandler.startRequest(model(), "streaming");
+            AtomicReference<ChatResponse> completeResponse = new AtomicReference<>();
+            Prompt prompt = messageConverter.toLlmPrompt(llmRequest);
+            Flux<ChatResponse> responses = new MessageAggregator().aggregate(
+                    Flux.defer(() -> streamingChatModel.stream(prompt)), completeResponse::set);
 
-        return Flowable.create(
-                emitter -> {
-                    try {
-                        Prompt prompt = messageConverter.toLlmPrompt(llmRequest);
-                        observabilityHandler.logRequest(prompt.toString(), model());
+            Flux<LlmResponse> deltas = responses.map(response -> {
+                // 不使用上游转换器基于标点猜测 partial 的逻辑。
+                LlmResponse converted = messageConverter.toLlmResponse(response, false);
+                List<Part> textParts = converted.content().map(content -> content.parts().orElse(List.of()))
+                        .orElse(List.of()).stream()
+                        .filter(part -> part.text().isPresent() && !part.thought().orElse(false)
+                                && part.functionCall().isEmpty() && part.functionResponse().isEmpty())
+                        .toList();
+                return LlmResponse.builder().partial(true).turnComplete(false)
+                        .content(Content.builder().role("model").parts(textParts).build()).build();
+            }).filter(response -> !extractTextFromResponse(response).isEmpty());
 
-                        Flux<ChatResponse> responseFlux = streamingChatModel.stream(prompt);
-
-                        responseFlux
-                                .doOnError(
-                                        error -> {
-                                            observabilityHandler.recordError(context, error);
-                                            SpringAIErrorMapper.MappedError mappedError =
-                                                    SpringAIErrorMapper.mapError(error);
-                                            emitter.onError(
-                                                    new RuntimeException(mappedError.getNormalizedMessage(), error));
-                                        })
-                                .subscribe(
-                                        chatResponse -> {
-                                            try {
-                                                // Use enhanced streaming-aware conversion
-                                                LlmResponse llmResponse =
-                                                        messageConverter.toLlmResponse(chatResponse, true);
-                                                emitter.onNext(llmResponse);
-                                            } catch (Exception e) {
-                                                observabilityHandler.recordError(context, e);
-                                                SpringAIErrorMapper.MappedError mappedError =
-                                                        SpringAIErrorMapper.mapError(e);
-                                                emitter.onError(
-                                                        new RuntimeException(mappedError.getNormalizedMessage(), e));
-                                            }
-                                        },
-                                        error -> {
-                                            observabilityHandler.recordError(context, error);
-                                            SpringAIErrorMapper.MappedError mappedError =
-                                                    SpringAIErrorMapper.mapError(error);
-                                            emitter.onError(
-                                                    new RuntimeException(mappedError.getNormalizedMessage(), error));
-                                        },
-                                        () -> {
-                                            // Record success for streaming completion
-                                            observabilityHandler.recordSuccess(context, 0, 0, 0);
-                                            emitter.onComplete();
-                                        });
-                    } catch (Exception e) {
-                        observabilityHandler.recordError(context, e);
-                        SpringAIErrorMapper.MappedError mappedError = SpringAIErrorMapper.mapError(e);
-                        emitter.onError(new RuntimeException(mappedError.getNormalizedMessage(), e));
-                    }
-                },
-                BackpressureStrategy.BUFFER);
+            // 增量只用于实时显示；聚合结果用于会话记忆、output-key 和完整工具调用参数。
+            Flux<LlmResponse> stream = deltas.concatWith(Flux.defer(() -> {
+                ChatResponse complete = completeResponse.get();
+                if (complete == null) return Flux.error(new IllegalStateException("模型没有返回内容"));
+                return Flux.just(messageConverter.toLlmResponse(complete, false).toBuilder()
+                        .partial(false).turnComplete(true).build());
+            }));
+            return Flowable.fromPublisher(stream
+                    .doOnComplete(() -> {
+                        ChatResponse complete = completeResponse.get();
+                        observabilityHandler.recordSuccess(context, extractTokenCount(complete),
+                                extractInputTokenCount(complete), extractOutputTokenCount(complete));
+                    })
+                    .doOnError(error -> observabilityHandler.recordError(context, error))
+                    .onErrorMap(error -> new RuntimeException(
+                            SpringAIErrorMapper.mapError(error).getNormalizedMessage(), error)));
+        });
     }
 
     @Override

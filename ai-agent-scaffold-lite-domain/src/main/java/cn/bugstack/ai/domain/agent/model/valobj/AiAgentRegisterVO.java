@@ -42,4 +42,7 @@ public class AiAgentRegisterVO {
      */
     private InMemoryRunner runner;
 
+    /** 流式回答的输出节点名称，空值时根据 Runner 的工作流推导。 */
+    private String outputAgentName;
+
 }

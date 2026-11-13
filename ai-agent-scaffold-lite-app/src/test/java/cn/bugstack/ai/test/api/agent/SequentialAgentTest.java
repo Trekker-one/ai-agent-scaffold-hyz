@@ -1,5 +1,6 @@
 package cn.bugstack.ai.test.api.agent;
 
+import cn.bugstack.ai.test.support.TestEnvironment;
 import com.google.adk.agents.LlmAgent;
 import com.google.adk.agents.SequentialAgent;
 import com.google.adk.events.Event;
@@ -30,7 +31,7 @@ public class SequentialAgentTest {
     public static void main(String[] args) {
         OpenAiApi openAiApi = OpenAiApi.builder()
                 .baseUrl("https://api.openai.com")
-                .apiKey("${OPENAI_API_KEY}")
+                .apiKey(TestEnvironment.require("OPENAI_API_KEY"))
                 .completionsPath("v1/chat/completions")
                 .embeddingsPath("v1/embeddings")
                 .build();
@@ -151,7 +152,7 @@ public class SequentialAgentTest {
 
     public static McpSyncClient sseMcpClient() {
         HttpClientSseClientTransport sseClientTransport = HttpClientSseClientTransport.builder("http://appbuilder.baidu.com/v2/ai_search/mcp/")
-                .sseEndpoint("sse?api_key=${BAIDU_SEARCH_API_KEY}")
+                .sseEndpoint("sse?api_key=" + TestEnvironment.require("BAIDU_SEARCH_API_KEY"))
                 .build();
 
         McpSyncClient mcpSyncClient = McpClient.sync(sseClientTransport).requestTimeout(Duration.ofMinutes(360)).build();

@@ -9,8 +9,8 @@ import cn.bugstack.ai.domain.agent.service.armory.factory.DefaultArmoryFactory;
 import cn.bugstack.ai.types.enums.ResponseCode;
 import cn.bugstack.ai.types.exception.AppException;
 import com.google.adk.events.Event;
+import com.google.adk.agents.RunConfig;
 import com.google.adk.runner.InMemoryRunner;
-import com.google.adk.sessions.Session;
 import com.google.genai.types.Content;
 import com.google.genai.types.Part;
 import io.reactivex.rxjava3.core.Flowable;
@@ -21,7 +21,6 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Service
@@ -32,8 +31,6 @@ public class ChatService implements IChatService {
 
     @Resource
     private AiAgentAutoConfigProperties aiAgentAutoConfigProperties;
-
-    private final Map<String, String> userSessions = new ConcurrentHashMap<>();
 
     @Override
     public List<AiAgentConfigTableVO.Agent> queryAiAgentConfigList() {
@@ -62,11 +59,9 @@ public class ChatService implements IChatService {
         String appName = aiAgentRegisterVO.getAppName();
         InMemoryRunner runner = aiAgentRegisterVO.getRunner();
 
-        return userSessions.computeIfAbsent(userId, uid -> {
-            Session session = runner.sessionService().createSession(appName, uid)
-                    .blockingGet();
-            return session.id();
-        });
+        // 会话属于当前 Runner 的 appName/userId；新建对话不能复用用户在其他智能体中的会话。
+        // 连续问答由调用方传回已有的 sessionId，只有显式新建时才分配新的会话。
+        return runner.sessionService().createSession(appName, userId).blockingGet().id();
     }
 
     @Override
@@ -112,9 +107,12 @@ public class ChatService implements IChatService {
         }
 
         InMemoryRunner runner = aiAgentRegisterVO.getRunner();
-
+        String outputAgent = ChatStreamSupport.outputAgent(runner.agent(), aiAgentRegisterVO.getOutputAgentName());
         Content userMsg = Content.fromParts(Part.fromText(message));
-        return runner.runAsync(userId, sessionId, userMsg);
+        RunConfig runConfig = RunConfig.builder().setStreamingMode(RunConfig.StreamingMode.SSE).build();
+        return Flowable.defer(() -> runner.runAsync(userId, sessionId, userMsg, runConfig))
+                .filter(event -> event.errorCode().isPresent() || event.errorMessage().isPresent()
+                        || event.interrupted().orElse(false) || outputAgent.equals(event.author()));
     }
 
     @Override

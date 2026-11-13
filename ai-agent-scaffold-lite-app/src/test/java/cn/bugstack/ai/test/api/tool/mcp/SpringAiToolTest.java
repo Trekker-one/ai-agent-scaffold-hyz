@@ -1,5 +1,6 @@
 package cn.bugstack.ai.test.api.tool.mcp;
 
+import cn.bugstack.ai.test.support.TestEnvironment;
 import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.McpSyncClient;
 import io.modelcontextprotocol.client.transport.HttpClientSseClientTransport;
@@ -27,7 +28,7 @@ public class SpringAiToolTest {
     public static void main(String[] args) {
         OpenAiApi openAiApi = OpenAiApi.builder()
                 .baseUrl("https://api.openai.com")
-                .apiKey("${OPENAI_API_KEY}")
+                .apiKey(TestEnvironment.require("OPENAI_API_KEY"))
                 .completionsPath("v1/chat/completions")
                 .embeddingsPath("v1/embeddings")
                 .build();
@@ -53,9 +54,9 @@ public class SpringAiToolTest {
      */
     public static McpSyncClient sseMcpClient() {
 
-        // 自己申请 api_key http://appbuilder.baidu.com/v2/ai_search/mcp/sse?api_key=${LEGACY_BAIDU_SEARCH_API_KEY}
+        // 自己申请 API Key，并通过 BAIDU_SEARCH_API_KEY 环境变量提供。
         HttpClientSseClientTransport sseClientTransport = HttpClientSseClientTransport.builder("http://appbuilder.baidu.com")
-                .sseEndpoint("/v2/ai_search/mcp/sse?api_key=${BAIDU_SEARCH_API_KEY}")
+                .sseEndpoint("/v2/ai_search/mcp/sse?api_key=" + TestEnvironment.require("BAIDU_SEARCH_API_KEY"))
                 .build();
 
         McpSyncClient mcpSyncClient = McpClient.sync(sseClientTransport).requestTimeout(Duration.ofMinutes(360)).build();
@@ -67,7 +68,7 @@ public class SpringAiToolTest {
 
     @Test
     public void test_url() throws MalformedURLException {
-        String fullUrl = "http://appbuilder.baidu.com/v2/ai_search/mcp/sse?api_key=${LANGCHAIN4J_BAIDU_SEARCH_API_KEY}";
+        String fullUrl = "http://appbuilder.baidu.com/v2/ai_search/mcp/sse?api_key=example-key";
 
         fullUrl = "http://127.0.0.1:9999/sse?apiKey=xxxx";
 

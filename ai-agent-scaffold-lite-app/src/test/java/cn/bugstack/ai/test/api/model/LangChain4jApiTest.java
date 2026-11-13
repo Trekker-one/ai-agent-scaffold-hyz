@@ -1,5 +1,6 @@
 package cn.bugstack.ai.test.api.model;
 
+import cn.bugstack.ai.test.support.TestEnvironment;
 import dev.langchain4j.model.openai.OpenAiChatModel;
 import lombok.extern.slf4j.Slf4j;
 
@@ -18,7 +19,7 @@ public class LangChain4jApiTest {
     public static void main(String[] args) {
         OpenAiChatModel model = OpenAiChatModel.builder()
                 .baseUrl("https://apis.itedus.cn/v1")
-                .apiKey("${LANGCHAIN4J_API_KEY}")
+                .apiKey(TestEnvironment.require("LANGCHAIN4J_API_KEY"))
                 .modelName("gpt-4o")
                 .build();
 

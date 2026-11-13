@@ -42,3 +42,9 @@ build/
 /.trae/
 /ai-agent-scaffold-lite-app/target/
 /ai-agent-scaffold-lite-domain/target/
+
+### Local secrets and generated artifacts ###
+.env
+.env.*
+!.env.example
+**/target/

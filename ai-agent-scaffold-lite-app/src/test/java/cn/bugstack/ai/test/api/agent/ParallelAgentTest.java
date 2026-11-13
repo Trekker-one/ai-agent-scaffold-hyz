@@ -1,5 +1,6 @@
 package cn.bugstack.ai.test.api.agent;
 
+import cn.bugstack.ai.test.support.TestEnvironment;
 import com.google.adk.agents.LlmAgent;
 import com.google.adk.agents.ParallelAgent;
 import com.google.adk.agents.SequentialAgent;
@@ -17,7 +18,7 @@ public class ParallelAgentTest {
     public static void main(String[] args) {
         OpenAiApi openAiApi = OpenAiApi.builder()
                 .baseUrl("https://api.openai.com")
-                .apiKey("${OPENAI_API_KEY}")
+                .apiKey(TestEnvironment.require("OPENAI_API_KEY"))
                 .completionsPath("v1/chat/completions")
                 .embeddingsPath("v1/embeddings")
                 .build();

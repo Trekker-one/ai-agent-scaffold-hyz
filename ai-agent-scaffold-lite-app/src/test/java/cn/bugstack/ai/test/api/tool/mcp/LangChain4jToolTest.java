@@ -1,5 +1,6 @@
 package cn.bugstack.ai.test.api.tool.mcp;
 
+import cn.bugstack.ai.test.support.TestEnvironment;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.openai.OpenAiChatModel;
 import dev.langchain4j.service.AiServices;
@@ -29,7 +30,7 @@ public class LangChain4jToolTest {
     public static void main(String[] args) {
         OpenAiChatModel model = OpenAiChatModel.builder()
                 .baseUrl("https://apis.itedus.cn/v1")
-                .apiKey("${LANGCHAIN4J_API_KEY}")
+                .apiKey(TestEnvironment.require("LANGCHAIN4J_API_KEY"))
                 .modelName("gpt-4o-mini")
                 .build();
 
@@ -51,7 +52,7 @@ public class LangChain4jToolTest {
 
         // 自己申请 api_key
         HttpClientSseClientTransport sseClientTransport = HttpClientSseClientTransport.builder("http://appbuilder.baidu.com/v2/ai_search/mcp/")
-                .sseEndpoint("sse?api_key=${LANGCHAIN4J_BAIDU_SEARCH_API_KEY}")
+                .sseEndpoint("sse?api_key=" + TestEnvironment.require("LANGCHAIN4J_BAIDU_SEARCH_API_KEY"))
                 .build();
 
         McpSyncClient mcpSyncClient = McpClient.sync(sseClientTransport).requestTimeout(Duration.ofMinutes(360)).build();

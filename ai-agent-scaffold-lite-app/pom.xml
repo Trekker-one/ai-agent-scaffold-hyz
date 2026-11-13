@@ -11,6 +11,11 @@
 
     <packaging>jar</packaging>
 
+    <properties>
+        <!-- 保持默认跳过测试，同时允许 -DskipTests=false 显式运行回归测试。 -->
+        <skipTests>true</skipTests>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -154,7 +159,8 @@
         <resources>
             <resource>
                 <directory>src/main/resources</directory>
-                <filtering>true</filtering>
+                <!-- Resolve credentials from the runtime environment, never during packaging. -->
+                <filtering>false</filtering>
                 <includes>
                     <include>**/**</include>
                 </includes>
@@ -163,7 +169,7 @@
         <testResources>
             <testResource>
                 <directory>src/test/resources</directory>
-                <filtering>true</filtering>
+                <filtering>false</filtering>
                 <includes>
                     <include>**/**</include>
                 </includes>
@@ -175,7 +181,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>2.6</version>
                 <configuration>
-                    <skipTests>true</skipTests>
+                    <skipTests>${skipTests}</skipTests>
                     <testFailureIgnore>false</testFailureIgnore>
                     <includes>
                         <include>**/*Test.java</include>

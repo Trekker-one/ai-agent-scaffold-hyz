@@ -1,5 +1,7 @@
 # AI Agent Scaffold Lite
 
+**简体中文** | [English](README_EN.md)
+
 一个基于 Java 与 Spring Boot 搭建的轻量级 AI Agent 学习项目。
 
 本项目主要用于学习和实践 AI Agent 脚手架的设计与实现，包括 Agent 配置化装配、多 Agent 工作流、MCP 工具接入、Skills 技能扩展、会话管理以及流式对话等内容。
@@ -28,6 +30,7 @@ Agent 的模型、提示词、工具和工作流可以通过 YAML 配置文件�
 - Skills 技能目录
 - Session 会话管理
 - 普通对话与流式对话
+- 静态前台 UI、演示登录、智能体切换与停止生成
 - MCP Tool 创建责任链
 
 ## 技术栈
@@ -72,8 +75,14 @@ ai-agent-scaffold-lite
 ├── ai-agent-scaffold-lite-infrastructure
 │   └── Repository、DAO、Gateway 等基础设施扩展
 │
-└── ai-agent-scaffold-lite-types
-    └── 公共常量、异常和响应码
+├── ai-agent-scaffold-lite-types
+│   └── 公共常量、异常和响应码
+│
+└── docs
+    ├── dev-ops/nginx/html
+    │   └── 前台 UI（HTML / CSS / JavaScript）
+    └── prompt
+        └── 页面需求与 API 对接说明
 ```
 
 ## 核心流程
@@ -338,7 +347,10 @@ Content-Type: application/json
 ```http
 POST /api/v1/chat_stream
 Content-Type: application/json
+Accept: text/event-stream
 ```
+
+请求字段与普通对话相同。前台 UI 使用此接口逐段显示回答，支持停止生成，并在中断时保留已收到的正文。
 
 ## 快速开始
 
@@ -348,22 +360,34 @@ Content-Type: application/json
 - Maven 3.8+
 - IntelliJ IDEA
 - 可用的大模型 API
+- Python 3（使用本地静态服务器预览前台 UI 时需要）
 
 ### 配置 API Key
 
-推荐通过环境变量配置：
+配置文件和 Java 示例均从环境变量读取 API Key。真实值只保存在本地的 `.env.local` 中，该文件已被 Git 忽略；可提交的模板是 [.env.example](.env.example)。首次克隆项目时，在项目根目录执行：
 
 ```bash
-export OPENAI_API_KEY="your-api-key"
+test -f .env.local || cp .env.example .env.local
+chmod 600 .env.local
 ```
 
-配置文件中使用：
+在 `.env.local` 中填写所需变量的值，不要把真实值填写到 `.env.example`：
 
-```yaml
-api-key: ${OPENAI_API_KEY}
-```
+| 使用位置 | 环境变量 |
+|---|---|
+| 默认启用的 `test-agent.yml`、`only-one-agent.yml` | `OPENAI_API_KEY`、`BAIDU_SEARCH_API_KEY`；`test-agent.yml` 还需要 `BAIDU_MAP_API_KEY` |
+| 可选的 `demo.yml` | `DEMO_OPENAI_API_KEY`、`DEMO_BAIDU_SEARCH_API_KEY` |
+| 可选的 `parallel_research_app.yml` | `RESEARCH_OPENAI_API_KEY`、`RESEARCH_BAIDU_SEARCH_API_KEY` |
+| `ApiTest` | `ITEDUS_TEST_API_KEY` |
+| LangChain4j 示例及 `docs/dev-ops/api/curl.sh` | `LANGCHAIN4J_API_KEY`；MCP 示例还需要 `LANGCHAIN4J_BAIDU_SEARCH_API_KEY` |
 
-请勿把真实 API Key、Token 或密码直接提交到 GitHub。
+原示例使用了不同的 Key，因此分别保留变量；仅需配置实际运行的 Agent 或示例所需的变量。YAML 使用 `${OPENAI_API_KEY}` 等占位符，Java 示例使用 `System.getenv()` 读取变量，缺失时提示变量名。
+
+**Spring Boot 不会自动加载 `.env.local`。** 使用 [scripts/with-env.sh](scripts/with-env.sh) 启动后端时，脚本会先将本地文件导出为进程环境变量，再执行命令。文件中的同名变量会覆盖当前终端变量；没有本地文件时直接使用已有环境变量。可通过 `AI_AGENT_ENV_FILE` 指定其他受信任的本地环境文件。
+
+在 IntelliJ IDEA 中直接运行 `Application` 或 Java 示例时，需要在运行配置的 **Environment variables** 中设置相同变量；已有终端中的变量不会自动更新到已打开的 IDE。CI/服务器可以直接注入环境变量，无需提供本地文件。
+
+资源文件在构建时不做 Maven 变量替换，API Key 仅在运行时注入，不写入打包资源。请勿把真实 API Key、Token 或密码提交到 GitHub。
 
 ### 构建项目
 
@@ -371,7 +395,7 @@ api-key: ${OPENAI_API_KEY}
 mvn clean install -DskipTests
 ```
 
-### 启动项目
+### 启动 Java 后端
 
 可以直接运行：
 
@@ -380,17 +404,88 @@ ai-agent-scaffold-lite-app
 └── cn.bugstack.ai.Application
 ```
 
-也可以使用 Maven：
+完成上面的构建安装后，也可以使用 Maven 单独启动应用模块：
 
 ```bash
-mvn -pl ai-agent-scaffold-lite-app -am spring-boot:run
+./scripts/with-env.sh mvn -pl ai-agent-scaffold-lite-app spring-boot:run
 ```
 
-服务启动后访问：
+后端默认监听 `8091` 端口。可以访问下面的接口检查智能体列表：
 
 ```text
-http://localhost:8091
+http://127.0.0.1:8091/api/v1/query_ai_agent_config_list
 ```
+
+### 启动前台 UI（本地预览）
+
+前台代码位于 [docs/dev-ops/nginx/html](docs/dev-ops/nginx/html)，使用原生 HTML、CSS 和 JavaScript，无需安装 npm 依赖或执行前端构建。
+
+先启动上面的 Java 后端，再在**项目根目录**打开另一个终端执行：
+
+```bash
+python3 -m http.server 8088 --bind 127.0.0.1 --directory docs/dev-ops/nginx/html
+```
+
+此命令使用 Python 标准库的 `http.server` 托管静态文件。保持该终端运行，在浏览器打开：
+
+[http://127.0.0.1:8088/login.html](http://127.0.0.1:8088/login.html)
+
+演示账号与密码：
+
+```text
+账号：admin
+密码：admin
+```
+
+可以点击“一键填入”，再进入工作空间。登录状态通过 Cookie 在当前浏览器保留 7 天；该登录用于演示，不是后端鉴权机制。请通过上述 HTTP 地址访问页面，以便浏览器正常保存 Cookie。
+
+登录后选择智能体并发送问题。页面会创建会话，通过 SSE 逐段显示智能体回答；点击“停止生成”可以中止本次请求。会话列表保存在当前页面内存中，刷新页面后会清空。
+
+前台和后端分别运行在两个端口：
+
+| 服务 | 默认地址 | 用途 |
+|---|---|---|
+| 前台静态服务器 | `http://127.0.0.1:8088` | 提供登录页、对话页及静态资源 |
+| Java 后端 | `http://127.0.0.1:8091` | 提供智能体列表、会话和对话 API |
+
+在前台服务器终端按 `Ctrl+C` 可停止静态服务；Java 后端需要单独停止。
+
+### 配置前台访问的后端地址
+
+修改 [js/config.js](docs/dev-ops/nginx/html/js/config.js)：
+
+```javascript
+window.APP_CONFIG = {
+  API_BASE: "http://127.0.0.1:8091",
+  REQUEST_TIMEOUT_MS: 180000,
+};
+```
+
+- `API_BASE`：Java 后端的根地址，不要附加 `/api/v1`。
+- `REQUEST_TIMEOUT_MS`：创建会话和流式回答的请求超时，单位为毫秒；智能体列表查询独立使用 15 秒超时。
+- 后端运行在其他机器时，填写**浏览器能够访问到的后端地址**；`127.0.0.1` 指浏览器所在的机器。
+- 修改配置或更新前端代码后，强制刷新页面；修改 Java 代码后，重新编译并启动后端。
+
+### 使用 Nginx 托管前台（可选）
+
+已安装 Docker 和 Docker Compose 时，可以在项目根目录使用现有配置启动 Nginx：
+
+```bash
+docker compose -f docs/dev-ops/docker-compose-app.yml up -d nginx
+```
+
+然后访问 [http://127.0.0.1/login.html](http://127.0.0.1/login.html)。该容器将 `docs/dev-ops/nginx/html` 挂载为网站根目录，默认使用本机 `80` 端口；Java 后端仍需单独启动。
+
+### 前台常见问题
+
+| 问题 | 检查方式 |
+|---|---|
+| 无法连接服务或加载智能体列表 | 确认 Java 后端已启动，检查 `API_BASE`、后端端口及浏览器到后端的网络连接 |
+| 提示没有可用智能体 | 检查后端启用的 Agent YAML 配置及启动日志 |
+| 提示服务未返回流式响应 | 确认后端已更新并重新编译启动，然后强制刷新前台页面 |
+| 8088 端口被占用 | 将静态服务命令中的 `8088` 改为其他空闲端口，并使用对应端口访问页面 |
+
+更多请求格式、SSE 事件、代理配置和回归检查命令，见 [前台 API 对接说明](docs/prompt/nginx-html-api-integration.md)。
 
 ## 学习目标
 

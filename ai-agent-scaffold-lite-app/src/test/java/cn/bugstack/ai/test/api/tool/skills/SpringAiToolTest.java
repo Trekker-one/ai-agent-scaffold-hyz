@@ -1,5 +1,6 @@
 package cn.bugstack.ai.test.api.tool.skills;
 
+import cn.bugstack.ai.test.support.TestEnvironment;
 import lombok.extern.slf4j.Slf4j;
 import org.springaicommunity.agent.tools.FileSystemTools;
 import org.springaicommunity.agent.tools.ShellTools;
@@ -29,7 +30,7 @@ public class SpringAiToolTest {
     public static void main(String[] args) {
         OpenAiApi openAiApi = OpenAiApi.builder()
                 .baseUrl("https://api.openai.com")
-                .apiKey("${OPENAI_API_KEY}")
+                .apiKey(TestEnvironment.require("OPENAI_API_KEY"))
                 .completionsPath("v1/chat/completions")
                 .embeddingsPath("v1/embeddings")
                 .build();

@@ -1,5 +1,6 @@
 package cn.bugstack.ai.test.api.model;
 
+import cn.bugstack.ai.test.support.TestEnvironment;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.openai.OpenAiChatModel;
@@ -18,7 +19,7 @@ public class SpringAiApiTest {
     public static void main(String[] args) {
         OpenAiApi openAiApi = OpenAiApi.builder()
                 .baseUrl("https://api.openai.com/")
-                .apiKey("${OPENAI_API_KEY}")
+                .apiKey(TestEnvironment.require("OPENAI_API_KEY"))
                 .completionsPath("v1/chat/completions")
                 .embeddingsPath("v1/embeddings")
                 .build();

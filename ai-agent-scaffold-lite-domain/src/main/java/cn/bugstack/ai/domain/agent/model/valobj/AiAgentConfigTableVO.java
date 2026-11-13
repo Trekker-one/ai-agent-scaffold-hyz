@@ -162,6 +162,8 @@ public class AiAgentConfigTableVO {
         @Data
         public static class Runner {
             private String agentName;
+            /** 对用户输出正文的节点；单智能体、串行工作流可自动推导。 */
+            private String outputAgentName;
             private List<String> pluginNameList;
         }
     }

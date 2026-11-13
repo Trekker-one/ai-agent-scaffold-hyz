@@ -17,6 +17,7 @@ public interface IChatService {
 
     List<AiAgentConfigTableVO.Agent> queryAiAgentConfigList();
 
+    /** 在指定智能体中创建独立的新会话；继续对话时复用返回的 sessionId。 */
     String createSession(String agentId, String userId);
 
     List<String> handleMessage(String agentId, String userId, String message);

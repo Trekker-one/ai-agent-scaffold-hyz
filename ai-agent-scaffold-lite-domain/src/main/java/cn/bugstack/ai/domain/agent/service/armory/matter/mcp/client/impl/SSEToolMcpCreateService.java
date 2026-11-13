@@ -30,7 +30,7 @@ public class SSEToolMcpCreateService extends AbstractToolMcpCreateService {
     protected ToolCallback[] doBuildToolCallback(AiAgentConfigTableVO.Module.ChatModel.ToolMcp toolMcp) throws Exception {
         AiAgentConfigTableVO.Module.ChatModel.ToolMcp.SSEServerParameters sseConfig = toolMcp.getSse();
 
-        // http://appbuilder.baidu.com/v2/ai_search/mcp/sse?api_key=${LANGCHAIN4J_BAIDU_SEARCH_API_KEY}
+        // 示例端点：sse?api_key=${BAIDU_SEARCH_API_KEY}（在 YAML 中由环境变量解析）。
 
         String originalBaseUri = sseConfig.getBaseUri();
         String baseUri = originalBaseUri;

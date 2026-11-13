@@ -11,6 +11,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.mock.env.MockEnvironment;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -30,11 +31,24 @@ public class EnvironmentConfigurationTest {
 
     private void verify(String resource, String table, String modelVariable, String searchVariable)
             throws IOException {
+        verify(resource, table, modelVariable, searchVariable, null);
+    }
+
+    @Test
+    public void shouldOverrideBaiduMapTimeoutFromEnvironment() throws IOException {
+        verify("test-agent.yml", "testAgent01", "OPENAI_API_KEY", "BAIDU_SEARCH_API_KEY", "60000");
+    }
+
+    private void verify(String resource, String table, String modelVariable, String searchVariable,
+                        String mapTimeout) throws IOException {
         MockEnvironment environment = new MockEnvironment();
-        Map<String, Object> dummyCredentials = Map.of(
+        Map<String, Object> dummyCredentials = new HashMap<>(Map.of(
                 modelVariable, "dummy-model-value",
                 searchVariable, "dummy-search-value",
-                "BAIDU_MAP_API_KEY", "dummy-map-value");
+                "BAIDU_MAP_API_KEY", "dummy-map-value"));
+        if (mapTimeout != null) {
+            dummyCredentials.put("BAIDU_MAP_MCP_TIMEOUT_MS", mapTimeout);
+        }
         environment.getPropertySources().addFirst(
                 new SystemEnvironmentPropertySource("test-environment", dummyCredentials));
         for (PropertySource<?> source : new YamlPropertySourceLoader()
@@ -55,6 +69,10 @@ public class EnvironmentConfigurationTest {
             String expectedEndpoint = "baidu-map".equals(tool.getSse().getName())
                     ? "sse?ak=dummy-map-value" : "sse?api_key=dummy-search-value";
             assertEquals(resource, expectedEndpoint, tool.getSse().getSseEndpoint());
+            if ("baidu-map".equals(tool.getSse().getName())) {
+                assertEquals(resource, Integer.valueOf(mapTimeout == null ? "30000" : mapTimeout),
+                        tool.getSse().getRequestTimeout());
+            }
         }
     }
 }

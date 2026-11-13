@@ -63,9 +63,10 @@ public class SSEToolMcpCreateService extends AbstractToolMcpCreateService {
         McpSyncClient mcpSyncClient = McpClient
                 .sync(sseClientTransport)
                 .requestTimeout(Duration.ofMillis(sseConfig.getRequestTimeout())).build();
+        log.info("开始初始化 SSE MCP name:{} requestTimeoutMs:{}", sseConfig.getName(), sseConfig.getRequestTimeout());
         McpSchema.InitializeResult initialize = mcpSyncClient.initialize();
 
-        log.info("tool sse mcp initialize {}", initialize);
+        log.info("tool sse mcp initialize name:{} result:{}", sseConfig.getName(), initialize);
 
         return SyncMcpToolCallbackProvider.builder()
                 .mcpClients(mcpSyncClient).build()

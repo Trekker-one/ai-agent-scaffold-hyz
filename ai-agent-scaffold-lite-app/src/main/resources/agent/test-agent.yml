@@ -26,7 +26,7 @@ ai:
                     name: baidu-map
                     base-uri: https://mcp.map.baidu.com/
                     sse-endpoint: sse?ak=${BAIDU_MAP_API_KEY}
-                    request-timeout: 5000
+                    request-timeout: ${BAIDU_MAP_MCP_TIMEOUT_MS:30000}
             agents:
               - name: CodeWriterAgent
                 description: Writes initial Java code based on a specification.

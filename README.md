@@ -416,6 +416,43 @@ ai-agent-scaffold-lite-app
 http://127.0.0.1:8091/api/v1/query_ai_agent_config_list
 ```
 
+### 使用 Docker 构建和启动后端
+
+在**项目根目录**执行（构建上下文必须是根目录）：
+
+```bash
+docker build -f ai-agent-scaffold-lite-app/Dockerfile -t ai-agent-scaffold-lite:local .
+```
+
+Dockerfile 会先在 Maven + JDK 17 阶段构建所需模块，将应用包展开后，把 classes、资源和依赖复制到 JRE 17 运行镜像中；无需提前在宿主机打包。Skills 库需要磁盘上的技能目录，展开资源后可继续使用现有的 `resource` 类型技能配置，并保留 Spring Boot 原生启动器的依赖加载顺序。构建使用 BuildKit 的 Maven 依赖缓存。构建默认跳过测试，不需要真实 API Key。根目录的 `.dockerignore` 排除了 `.env.local`、Git 历史、日志和已有的 `target` 目录。
+
+按前面的说明准备好 `.env.local` 后，再启动容器：
+
+```bash
+./scripts/with-env.sh docker run -d \
+  --name ai-agent-scaffold-lite \
+  -p 8091:8091 \
+  -e OPENAI_API_KEY \
+  -e BAIDU_SEARCH_API_KEY \
+  -e BAIDU_MAP_API_KEY \
+  ai-agent-scaffold-lite:local
+```
+
+加载脚本先读取本地环境文件，Docker 的 `-e 变量名` 再把变量传入容器。Key 在容器运行时注入，修改 Key 后重新创建容器即可，不需要重建镜像。可选 Agent 使用其他变量时，按上面的变量表增加对应的 `-e 变量名`。
+
+容器以非 root 用户启动，Java 进程直接接收停止信号。JVM 参数使用标准环境变量 `JAVA_TOOL_OPTIONS`，例如在镜像名之前增加 `-e JAVA_TOOL_OPTIONS="-Xms256m -Xmx1024m"`；应用端口可用 `-e SERVER_PORT=8091` 设置。默认加载 `dev` 配置中的两个 Agent，启动需要能够访问其百度 MCP 服务。
+
+地图 MCP 的初始化和请求超时默认为 30000 毫秒。如果出现 `Client failed to initialize by explicit API call`，请继续查看日志最底层的 `Caused by`，并根据初始化日志里的 MCP 名称检查对应服务。若百度地图连接较慢，可在 `.env.local` 中设置 `BAIDU_MAP_MCP_TIMEOUT_MS=60000`，并在上面的 `docker run` 命令中增加 `-e BAIDU_MAP_MCP_TIMEOUT_MS`。调整该变量后需要重新创建容器；更改 YAML 中的默认值还需要重新构建镜像。
+
+```bash
+docker logs -f ai-agent-scaffold-lite
+curl http://127.0.0.1:8091/api/v1/query_ai_agent_config_list
+docker stop ai-agent-scaffold-lite
+docker rm ai-agent-scaffold-lite
+```
+
+该镜像提供 Java 后端；前台 UI 可按下一节的说明单独启动。
+
 ### 启动前台 UI（本地预览）
 
 前台代码位于 [docs/dev-ops/nginx/html](docs/dev-ops/nginx/html)，使用原生 HTML、CSS 和 JavaScript，无需安装 npm 依赖或执行前端构建。

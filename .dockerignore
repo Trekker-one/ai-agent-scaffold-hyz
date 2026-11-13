@@ -1,0 +1,15 @@
+.git
+**/.git
+.env
+.env.*
+**/.env
+**/.env.*
+**/target
+**/Dockerfile
+**/data
+**/log
+**/*.log
+.idea
+.vscode
+.DS_Store
+docs

@@ -416,6 +416,43 @@ The backend listens on port `8091` by default. Open the following endpoint to ch
 http://127.0.0.1:8091/api/v1/query_ai_agent_config_list
 ```
 
+### Build and Run the Backend with Docker
+
+Run this command from the **repository root**, which must be the build context:
+
+```bash
+docker build -f ai-agent-scaffold-lite-app/Dockerfile -t ai-agent-scaffold-lite:local .
+```
+
+The Dockerfile builds the required modules in a Maven + JDK 17 stage, unpacks the application, and copies its classes, resources, and dependencies into a JRE 17 runtime image. No host-side packaging is required. The Skills library requires a filesystem directory; unpacking the resources preserves support for existing `resource`-type skills. The image retains Spring Boot's native launcher and dependency order. BuildKit caches Maven dependencies between builds. The build skips tests and needs no real API keys. The root `.dockerignore` excludes `.env.local`, Git history, logs, and existing `target` directories.
+
+Prepare `.env.local` as described above, then start the container:
+
+```bash
+./scripts/with-env.sh docker run -d \
+  --name ai-agent-scaffold-lite \
+  -p 8091:8091 \
+  -e OPENAI_API_KEY \
+  -e BAIDU_SEARCH_API_KEY \
+  -e BAIDU_MAP_API_KEY \
+  ai-agent-scaffold-lite:local
+```
+
+The wrapper loads the local environment file, and Docker's `-e VARIABLE_NAME` passes each variable into the container. Keys are injected at runtime. Recreate the container after changing a key; rebuilding the image is unnecessary. For optional Agents, add the corresponding `-e VARIABLE_NAME` arguments from the table above.
+
+The container runs as a non-root user, and Java receives stop signals directly. Set JVM options through the standard `JAVA_TOOL_OPTIONS` variable, for example by adding `-e JAVA_TOOL_OPTIONS="-Xms256m -Xmx1024m"` before the image name. Set the application port with `-e SERVER_PORT=8091`. The default `dev` profile loads two Agents and requires access to their Baidu MCP services during startup.
+
+The Map MCP initialization and request timeout defaults to 30000 milliseconds. If startup reports `Client failed to initialize by explicit API call`, inspect the deepest `Caused by` and the MCP name in the initialization log. For slower Baidu Map connections, set `BAIDU_MAP_MCP_TIMEOUT_MS=60000` in `.env.local` and add `-e BAIDU_MAP_MCP_TIMEOUT_MS` to the `docker run` command above. Recreate the container after changing this variable; changing the YAML default also requires rebuilding the image.
+
+```bash
+docker logs -f ai-agent-scaffold-lite
+curl http://127.0.0.1:8091/api/v1/query_ai_agent_config_list
+docker stop ai-agent-scaffold-lite
+docker rm ai-agent-scaffold-lite
+```
+
+This image provides the Java backend. Start the frontend UI separately as described in the next section.
+
 ### Start the Frontend UI Locally
 
 The frontend code is in [docs/dev-ops/nginx/html](docs/dev-ops/nginx/html). It uses plain HTML, CSS, and JavaScript, so no npm dependencies or frontend build step are required.

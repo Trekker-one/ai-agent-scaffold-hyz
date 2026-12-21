@@ -474,7 +474,7 @@ Username: admin
 Password: admin
 ```
 
-You can click **一键填入** (fill demo credentials) and then enter the workspace. The login state is stored in a browser cookie for seven days. This is a demo sign-in flow, not backend authentication. Access the page through the HTTP URL above so the browser can store the cookie.
+Click **一键填入** to fill the demo credentials and sign in. The cookie lasts seven days by default. Uncheck the box to use a browser session cookie. The Java backend does not use this cookie to authenticate requests.
 
 After signing in, select an Agent and send a question. The page creates a session and displays the Agent's response incrementally over SSE. Click **停止生成** (stop generation) to cancel the current request. The conversation list is stored in page memory and is cleared when you refresh the page.
 
@@ -487,18 +487,28 @@ The frontend and backend use separate ports:
 
 Press `Ctrl+C` in the frontend server terminal to stop the static server. Stop the Java backend separately.
 
+### Preview on a Phone
+
+Connect both devices to the same trusted network. Java can stay on `127.0.0.1:8091`. On a Mac with Wi-Fi on `en0`, run the following command from the project root with Python 3.9 or later.
+
+```bash
+python3 docs/dev-ops/nginx/preview.py --bind "$(ipconfig getifaddr en0)"
+```
+
+Open the full link printed in the terminal on the phone. The preview serves the UI and proxies the three chat endpoints. It expires after two hours by default. Press `Ctrl+C` to stop it early. Keep the link private. It uses plain HTTP and anyone with the link and network access can invoke the model.
+
 ### Configure the Frontend's Backend Address
 
 Edit [js/config.js](docs/dev-ops/nginx/html/js/config.js):
 
 ```javascript
 window.APP_CONFIG = {
-  API_BASE: "http://127.0.0.1:8091",
+  API_BASE: ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname) ? "http://127.0.0.1:8091" : ".",
   REQUEST_TIMEOUT_MS: 180000,
 };
 ```
 
-- `API_BASE`: the Java backend's root URL. Do not append `/api/v1`.
+- `API_BASE` defaults to the Java root URL on loopback hosts. Other hosts use `.` for a proxy relative to the page directory. Omit `/api/v1` when setting a custom URL.
 - `REQUEST_TIMEOUT_MS`: the timeout in milliseconds for session creation and streaming answers. Agent list requests use a separate 15-second timeout.
 - If the backend runs on another machine, use a backend address **reachable from the browser**. `127.0.0.1` refers to the machine running the browser.
 - Hard-refresh the page after changing the configuration or frontend files. Recompile and restart the backend after changing Java code.

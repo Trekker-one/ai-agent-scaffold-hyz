@@ -2,22 +2,67 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f4f2e9" />
-  <title>走进原野 · 智能体工作室</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f5f6f7" />
+  <title>登录 · Agent Studio</title>
+  <link rel="icon" href="images/mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="css/studio.css" />
   <script src="js/shared.js" defer></script>
   <script src="js/login.js" defer></script>
 </head>
 <body class="login-page">
+  <header class="topbar">
+    <div class="rail">
+      <div class="brand"><img src="images/mark.svg" width="37" height="34" alt="" />Agent Studio</div>
+      <button type="button" class="utility" id="help">
+        <svg class="icon" aria-hidden="true"><use href="images/icons.svg#help"/></svg>登录帮助
+      </button>
+    </div>
+  </header>
   <main class="login-layout">
-    <section class="login-story" aria-label="认识原野">
-      <a class="brand" href="login.html"><span class="brand-mark" aria-hidden="true">✳</span><span>原野<span class="brand-caption">AGENT STUDIO</span></span></a>
-      <div class="story-copy"><div class="eyebrow"><span></span> A SPACE FOR YOUR NEXT BIG IDEA</div><h1>好的想法，<br />值得一片<span>原野。</span></h1><p>让 AI 成为你的思考搭档。<br />从第一缕灵感，到每一个扎实的下一步。</p></div>
-      <img class="login-art" src="images/ai-hero.svg" alt="灵感花园：绿色几何花朵在橙色轨道中舒展" />
-      <div class="story-footer"><span>为好奇而来，为创造而留。</span><span>01 — ∞</span></div>
+    <section class="login-story" aria-labelledby="storyTitle">
+      <div>
+        <h1 id="storyTitle">智能体工作台</h1>
+        <p>从编写代码到规划学习，选择合适的智能体开始对话。</p>
+      </div>
+      <img class="login-art" src="images/ai-hero.svg" alt="" />
     </section>
-    <section class="login-panel" aria-labelledby="loginTitle"><span class="login-topnote">你的下一段探索，从这里开始 <span aria-hidden="true">↗</span></span><div class="login-card"><span class="section-number">HELLO, EXPLORER.</span><h2 id="loginTitle">欢迎来到原野</h2><p class="login-intro">登录你的工作空间，让想法开始流动。</p><form id="loginForm"><label for="username">账号</label><input id="username" name="username" type="text" placeholder="请输入账号" autocomplete="username" required maxlength="100" /><div class="password-label"><label for="password">密码</label><span>演示账号已为你准备好</span></div><div class="password-field"><input id="password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required /><button id="togglePassword" class="password-toggle" type="button" aria-label="显示密码" aria-pressed="false">显示</button></div><div class="login-message" id="loginMessage" role="status" aria-live="polite"></div><button class="primary-button" type="submit" id="loginSubmit">进入工作空间 <span aria-hidden="true">↗</span></button></form><div class="demo-account"><span class="demo-icon" aria-hidden="true">⌘</span><div><strong>先来体验一下</strong><span>演示账号 admin / admin</span></div><button id="fillDemo" type="button">一键填入 <span aria-hidden="true">↗</span></button></div><p class="login-note">当前为演示登录，登录状态在此浏览器保留 7 天。</p></div><footer class="login-footer"><span>原野 · 智能体工作室</span><span>POWERED BY AI AGENT SCAFFOLD</span></footer></section>
+    <section class="login-panel" aria-labelledby="loginTitle">
+      <div class="login-card">
+        <h2 id="loginTitle">欢迎登录</h2>
+        <form id="loginForm">
+          <label for="username">账号</label>
+          <div class="field">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#user"/></svg>
+            <input id="username" name="username" type="text" placeholder="请输入账号" autocomplete="username" required maxlength="100" autocapitalize="none" spellcheck="false" />
+          </div>
+          <label for="password">密码</label>
+          <div class="field">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#lock"/></svg>
+            <input id="password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required />
+            <button id="togglePassword" class="icon-button" type="button" aria-label="显示密码" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#eye"/></svg>
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#eye-off"/></svg>
+            </button>
+          </div>
+          <label class="remember"><input type="checkbox" id="remember" checked />保持登录状态 7 天</label>
+          <div class="login-message" id="loginMessage" role="status"></div>
+          <button class="primary" type="submit" id="loginSubmit">登录</button>
+        </form>
+        <div class="demo-account">
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#key"/></svg>
+          <div>演示账号<strong>admin / admin</strong></div>
+          <button class="text-action" id="fillDemo" type="button">一键填入</button>
+        </div>
+      </div>
+    </section>
   </main>
+  <dialog id="helpDialog" aria-labelledby="helpTitle">
+    <form method="dialog"><button class="icon-button" aria-label="关闭帮助"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#close"/></svg></button></form>
+    <h2 id="helpTitle">登录帮助</h2>
+    <p>当前使用演示登录。账号和密码均为 admin，你也可以点击“一键填入”。</p>
+    <p>请允许浏览器保存 Cookie。使用公共设备时，取消勾选“保持登录状态 7 天”，离开前退出登录。</p>
+    <p>对话记录仅在当前页面有效，刷新或退出前请复制需要保留的内容。</p>
+  </dialog>
 </body>
 </html>

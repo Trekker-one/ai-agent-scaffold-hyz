@@ -474,7 +474,7 @@ python3 -m http.server 8088 --bind 127.0.0.1 --directory docs/dev-ops/nginx/html
 密码：admin
 ```
 
-可以点击“一键填入”，再进入工作空间。登录状态通过 Cookie 在当前浏览器保留 7 天；该登录用于演示，不是后端鉴权机制。请通过上述 HTTP 地址访问页面，以便浏览器正常保存 Cookie。
+可以点击“一键填入”，再登录工作台。演示登录使用浏览器 Cookie，默认保留 7 天，取消勾选后仅在当前浏览器会话保留。后端没有通过此 Cookie 验证身份。
 
 登录后选择智能体并发送问题。页面会创建会话，通过 SSE 逐段显示智能体回答；点击“停止生成”可以中止本次请求。会话列表保存在当前页面内存中，刷新页面后会清空。
 
@@ -487,18 +487,28 @@ python3 -m http.server 8088 --bind 127.0.0.1 --directory docs/dev-ops/nginx/html
 
 在前台服务器终端按 `Ctrl+C` 可停止静态服务；Java 后端需要单独停止。
 
+### 手机临时预览
+
+让手机和 Mac 连接同一个可信局域网。Java 服务可只监听 `127.0.0.1:8091`。在项目根目录运行以下命令（Python 3.9+，假设 Wi-Fi 网卡为 `en0`）。
+
+```bash
+python3 docs/dev-ops/nginx/preview.py --bind "$(ipconfig getifaddr en0)"
+```
+
+手机打开终端打印的完整随机链接。脚本提供静态页面并转发三个聊天接口，默认两小时后失效，按 `Ctrl+C` 可提前关闭。链接使用 HTTP，持有链接且能访问该网络的人可以调用模型，请勿转发。详见[手机临时预览](docs/prompt/nginx-html-api-integration.md#手机临时预览)。
+
 ### 配置前台访问的后端地址
 
 修改 [js/config.js](docs/dev-ops/nginx/html/js/config.js)：
 
 ```javascript
 window.APP_CONFIG = {
-  API_BASE: "http://127.0.0.1:8091",
+  API_BASE: ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname) ? "http://127.0.0.1:8091" : ".",
   REQUEST_TIMEOUT_MS: 180000,
 };
 ```
 
-- `API_BASE`：Java 后端的根地址，不要附加 `/api/v1`。
+- `API_BASE` 为后端根地址，无需附加 `/api/v1`。本机默认直连 Java，其他地址的 `.` 表示由页面所在目录代理 API。
 - `REQUEST_TIMEOUT_MS`：创建会话和流式回答的请求超时，单位为毫秒；智能体列表查询独立使用 15 秒超时。
 - 后端运行在其他机器时，填写**浏览器能够访问到的后端地址**；`127.0.0.1` 指浏览器所在的机器。
 - 修改配置或更新前端代码后，强制刷新页面；修改 Java 代码后，重新编译并启动后端。

@@ -39,13 +39,9 @@ class Element {
     return this.events[name]?.({ preventDefault() {}, currentTarget: this, ...overrides });
   }
 }
-async function fixture({ loggedIn = true, agents = [{ agentId: '100003', agentName: '测试搭档', agentDesc: '说明' }, { agentId: '100001', agentName: '第二搭档' }], fail = '', content = '连接成功', streamFactory = null } = {}) {
+async function fixture({ loggedIn = true, agents = [{ agentId: '100003', agentName: '测试搭档', agentDesc: '说明' }, { agentId: '100001', agentName: '第二搭档' }], fail = '', content = '连接成功', streamFactory = null, href = 'http://127.0.0.1:8088/index.html' } = {}) {
   const html = await readFile(new URL('index.html', root), 'utf8');
   const ids = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(match => [match[1], new Element()]));
-  const prompts = [...html.matchAll(/data-prompt="([^"]+)"/g)].map(match => Object.assign(new Element('button'), { dataset: { prompt: match[1] } }));
-  ids.send.append(new Element('span'));
-  ids.sidebar.append(new Element('a'));
-  const workbench = new Element();
   const requests = [];
   let cookie = loggedIn ? `ai_agent_login=${encodeURIComponent(JSON.stringify({ user: 'admin', ts: Date.now() }))}` : '';
   const document = {
@@ -53,15 +49,14 @@ async function fixture({ loggedIn = true, agents = [{ agentId: '100003', agentNa
     set cookie(value) { cookie = value.includes('Max-Age=0') ? '' : value.split(';')[0]; },
     getElementById: id => ids[id],
     createElement: tag => new Element(tag),
-    querySelectorAll: () => prompts,
-    querySelector: () => workbench,
+    createElementNS: (_, tag) => new Element(tag),
     addEventListener() {},
   };
   let session = 0;
   const context = vm.createContext({
-    document, console, setTimeout, clearTimeout, AbortController, TextDecoder,
+    document, console, setTimeout, clearTimeout, AbortController, TextDecoder, URL,
     addEventListener() {},
-    location: { protocol: 'http:', replace(url) { this.redirect = url; } },
+    location: { href, hostname: new URL(href).hostname, protocol: 'http:', replace(url) { this.redirect = url; } },
     navigator: { clipboard: { async writeText() {} } },
     Option: function(text, value) { return Object.assign(new Element('option'), { textContent: text, value }); },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
@@ -81,7 +76,7 @@ async function fixture({ loggedIn = true, agents = [{ agentId: '100003', agentNa
     },
   });
   context.window = context;
-  for (const file of ['config.js', 'shared.js', 'stream.js', 'chat.js']) vm.runInContext(await readFile(new URL(`js/${file}`, root), 'utf8'), context, { filename: file });
+  for (const file of ['config.js', 'shared.js', 'stream.js', 'starters.js', 'chat.js']) vm.runInContext(await readFile(new URL(`js/${file}`, root), 'utf8'), context, { filename: file });
   // 等待启动时的列表请求与页面状态更新，不依赖时钟延时。
   for (let i = 0; i < 20; i++) await Promise.resolve();
   return { ids, requests, context, send: async text => { ids.message.value = text; await ids.composer.fire('submit'); } };
@@ -97,6 +92,30 @@ export async function runChecks() {
   const normal = await fixture();
   assert.equal(normal.requests[0].method, 'GET');
   assert.equal(normal.ids.agentSelect.value, '100003');
+  assert.equal(normal.ids.apiAddress.textContent, 'http://127.0.0.1:8091/api/v1/');
+  const mobile = await fixture({ href: 'http://192.168.1.8:8088/preview/index.html' });
+  assert.equal(mobile.ids.apiAddress.textContent, 'http://192.168.1.8:8088/preview/api/v1/');
+  passed.push('桌面直连 Java，局域网预览跟随页面目录且保留前缀');
+
+  await mobile.ids.agentsTab.fire('click');
+  assert.equal(mobile.ids.agentsPanel.hidden, false);
+  assert.equal(mobile.ids.chatPanel.hidden, true);
+  await mobile.ids.agents.querySelectorAll('button')[1].fire('click');
+  assert.equal(mobile.ids.chatPanel.hidden, false);
+  assert.equal(mobile.ids.agentSelect.value, '100001');
+  await mobile.ids.suggestions.children[0].fire('click');
+  assert.match(mobile.ids.message.value, /偶数/);
+  await mobile.ids.shuffle.fire('click');
+  await mobile.ids.suggestions.children[0].fire('click');
+  assert.match(mobile.ids.message.value, /二分查找/);
+  assert.equal(mobile.requests.length, 1);
+  passed.push('目录切换智能体、匹配示例和换一组只填入草稿，不调用模型');
+
+  const custom = await fixture({ agents: [{ agentId: 'constructor', agentName: '自定义名称' }] });
+  await custom.ids.suggestions.children[0].fire('click');
+  assert.match(custom.ids.message.value, /任务/);
+  assert.equal(custom.ids.agentSelect.value, 'constructor');
+  passed.push('新智能体可直接加载并使用通用示例');
   await normal.send('第一个问题');
   await normal.send('第二个问题');
   assert.equal(normal.requests.filter(item => item.path === 'create_session').length, 1);
@@ -120,6 +139,17 @@ export async function runChecks() {
   assert.equal(normal.requests.at(-1).body.sessionId, 'session-1');
   assert.equal(normal.requests.at(-1).body.agentId, '100003');
   passed.push('切换智能体隔离会话、新建会话与返回旧会话');
+
+  await normal.ids.historyTab.fire('click');
+  assert.equal(normal.ids.historyPanel.hidden, false);
+  normal.ids.historySearch.value = '回到旧对话';
+  await normal.ids.historySearch.fire('input');
+  assert.equal(normal.ids.history.querySelectorAll('button').length, 1);
+  await normal.ids.history.children[0].fire('click');
+  assert.equal(normal.ids.historyPanel.hidden, true);
+  assert.equal(normal.ids.messages.children.length, 6);
+  assert.equal(normal.ids.starter.hidden, true);
+  passed.push('搜索对话正文并恢复整段历史');
 
   const before = normal.requests.length;
   await normal.send('   ');
@@ -169,6 +199,25 @@ export async function runChecks() {
   assert.equal(response.textContent, unsafe);
   passed.push('接口内容以纯文本展示，保留换行且不解析 HTML');
 
+  const code = await fixture({ content: '```html\n' + unsafe + '\n```' });
+  await code.send('测试代码');
+  const copy = code.ids.messages.querySelector('button');
+  assert.equal(copy.textContent, '复制代码');
+  assert.equal(code.ids.messages.querySelector('pre').textContent, unsafe);
+  let copied;
+  code.context.navigator.clipboard.writeText = async value => { copied = value; };
+  await copy.fire('click');
+  assert.equal(copied, unsafe);
+  passed.push('单个代码块去掉围栏后按文本展示并只复制代码');
+
+  let selected;
+  code.context.navigator.clipboard = undefined;
+  code.context.getSelection = () => ({ selectAllChildren(item) { selected = item; } });
+  await copy.fire('click');
+  assert.equal(selected.textContent, unsafe);
+  assert.match(code.ids.status.textContent, /已选中回答/);
+  passed.push('手机 HTTP 没有剪贴板权限时选中回答');
+
   function controlledStream() {
     let writer;
     let aborted = false;
@@ -197,6 +246,9 @@ export async function runChecks() {
   await until(() => answerText() === '你好。');
   assert.equal(incremental.ids.stop.hidden, false);
   assert.equal(incremental.ids.agentSelect.disabled, true);
+  assert.equal(incremental.ids.send.hidden, true);
+  assert.equal(incremental.ids.historyTab.disabled, true);
+  assert.equal(incremental.ids.agentsTab.disabled, true);
   live.emit('delta', { text: '\n世界' });
   live.emit('snapshot', { content: '你好。\n世界' });
   live.emit('done', { content: '你好。\n世界' });
@@ -204,6 +256,8 @@ export async function runChecks() {
   assert.equal(answerText(), '你好。\n世界');
   assert.equal(incremental.ids.stop.hidden, true);
   assert.equal(incremental.ids.agentSelect.disabled, false);
+  assert.equal(incremental.ids.send.hidden, false);
+  assert.equal(incremental.ids.historyTab.disabled, false);
   passed.push('UI 在完成前显示增量，快照不重复追加，完成后恢复操作');
 
   const cancellable = controlledStream();

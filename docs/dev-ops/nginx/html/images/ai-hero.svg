@@ -1,21 +1,95 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 450" fill="none">
-  <defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#c7ccbb"/></pattern></defs>
-  <path fill="url(#grid)" d="M32 12h480v420H32z"/>
-  <circle cx="276" cy="222" r="147" fill="#e9ecdd"/>
-  <ellipse cx="274" cy="232" rx="222" ry="82" stroke="#cb7956" stroke-width="1.5" transform="rotate(-30 274 232)"/>
-  <ellipse cx="274" cy="232" rx="186" ry="119" stroke="#b9c2ad" transform="rotate(27 274 232)"/>
-  <path d="M275 353V167" stroke="#244e3e" stroke-width="3"/>
-  <path d="M275 302c-83 0-111-34-111-82 66-7 111 27 111 82Z" fill="#7c9470"/>
-  <path d="M277 270c81 0 116-47 112-92-68-1-113 39-112 92Z" fill="#b5c1a2"/>
-  <path d="m174 231 101 71m103-111-101 79" stroke="#f5f3e9" stroke-width="1.2"/>
-  <path d="M275 106c31-47 75-39 75-8 0 22-26 46-52 61 55-14 85 15 69 42-12 20-47 24-79 17 40 36 30 75-1 75-23 0-45-29-53-62-8 33-30 62-53 62-31 0-41-39-1-75-32 7-67 3-79-17-16-27 14-56 69-42-26-15-52-39-52-61 0-31 44-39 75 8 5-58 24-67 31-67s26 9 31 67Z" fill="#214d3e" transform="translate(32 -12) scale(.9)"/>
-  <circle cx="243" cy="149" r="22" fill="#e9b582"/>
-  <circle cx="243" cy="149" r="8" fill="#f5f1e5"/>
-  <circle cx="447" cy="132" r="15" fill="#c97553"/>
-  <circle cx="81" cy="308" r="9" fill="#204c3c"/>
-  <path d="m405 311 6 19 20 6-20 6-6 20-6-20-20-6 20-6 6-19Z" fill="#c97553"/>
-  <path d="M100 113v24m-12-12h24M379 62v16m-8-8h16" stroke="#51745c" stroke-width="1.5"/>
-  <path d="M195 374h160m-146 8h132" stroke="#b4bfaa"/>
-  <text x="58" y="398" fill="#768474" font-size="10" font-family="monospace" letter-spacing="2">IDEAS IN BLOOM</text>
-  <text x="430" y="398" fill="#768474" font-size="10" font-family="monospace">↗ 01</text>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 360" fill="none">
+  <title>智能体连接学习、代码和对话</title>
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2=".85" y2="1">
+      <stop stop-color="#fff"/><stop offset=".55" stop-color="#cceaff"/><stop offset="1" stop-color="#80c6ff"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#7dc4fd"/><stop offset=".47" stop-color="#b2e1ff"/><stop offset=".52" stop-color="#5ca7ff"/><stop offset="1" stop-color="#277ce7"/>
+    </linearGradient>
+    <linearGradient id="blue" x1=".9" y1="1" x2=".16" y2=".09">
+      <stop stop-color="#0040b0"/><stop offset=".5" stop-color="#0057d2"/><stop offset="1" stop-color="#379dff"/>
+    </linearGradient>
+    <linearGradient id="blueEdge">
+      <stop stop-color="#1667e3"/><stop offset=".47" stop-color="#0057d2"/><stop offset=".52" stop-color="#022879"/><stop offset="1" stop-color="#0040b0"/>
+    </linearGradient>
+    <linearGradient id="face" x2=".8" y2="1">
+      <stop stop-color="#fff"/><stop offset=".65" stop-color="#f4faff"/><stop offset="1" stop-color="#d0ecff"/>
+    </linearGradient>
+    <linearGradient id="link" x2="1" y2="0">
+      <stop stop-color="#6bc0ff" stop-opacity="0"/><stop offset=".22" stop-color="#6bc0ff"/><stop offset=".8" stop-color="#6bc0ff"/><stop offset="1" stop-color="#6bc0ff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="blur" x="-35%" y="-60%" width="170%" height="220%"><feGaussianBlur stdDeviation="10"/></filter>
+    <filter id="lift" x="-40%" y="-35%" width="180%" height="190%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#116bcc" flood-opacity=".16"/>
+    </filter>
+    <pattern id="mesh" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M1 1h2v2H1Z" fill="#6bc0ff"/></pattern>
+    <path id="top" d="M-119-10-19-66Q0-77 19-66L119-10Q137 0 119 10L19 66Q0 77-19 66L-119 10Q-137 0-119-10Z"/>
+    <path id="side" d="M-128 0v15q0 5 9 10l100 56q19 11 38 0l100-56q9-5 9-10V0L0 66Z"/>
+    <path id="spark" d="M0-54C5-21 14-11 51 0 14 10 5 21 0 54-5 21-14 10-51 0-14-11-5-21 0-54Z"/>
+    <g id="node"><circle r="6" fill="#fff" stroke="#369df8" stroke-width="2"/><circle r="2.5" fill="#0057d2"/></g>
+    <path id="plus" d="M0-6V6M-6 0H6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </defs>
+
+  <!-- The dotted routes connect the three task tiles to a single agent. -->
+  <path fill="url(#mesh)" opacity=".45" d="M62 136h154v90H62zM426 53h110v78H426zM390 269h152v65H390z"/>
+  <g stroke="url(#link)" stroke-width="1.3">
+    <path d="m0 257 174-99q20-11 40 0l189 108q20 11 40 0l196-112"/>
+    <path d="m6 182 239 137q16 9 32 0L601 135M23 206l265-151q31-17 62 0l279 158"/>
+    <path d="m64 287 209-119q20-11 40 0l214 122M85 66l367 210q25 14 50 0l138-79"/>
+  </g>
+  <g stroke="#439ef0" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 7">
+    <path d="M70 253 163 200 102 165v-48l143 81M413 207l115-66v-31M374 244l95 53 63-36v-45M178 110l87-49"/>
+  </g>
+  <use xlink:href="#node" x="70" y="253"/><use xlink:href="#node" x="163" y="200"/>
+  <use xlink:href="#node" x="265" y="61"/><use xlink:href="#node" x="469" y="297"/>
+  <use xlink:href="#node" x="439" y="192"/><use xlink:href="#node" x="528" y="141"/>
+
+  <!-- Three isometric surfaces, with the same 2:1 perspective. -->
+  <use xlink:href="#top" x="320" y="253" fill="#1982ee" opacity=".22" filter="url(#blur)"/>
+  <g transform="translate(320 218)">
+    <use xlink:href="#side" fill="url(#edge)" opacity=".66"/>
+    <use xlink:href="#top" fill="url(#glass)" stroke="white" stroke-width="2"/>
+    <use xlink:href="#top" transform="scale(.87)" stroke="#fff" stroke-width="1.6"/>
+  </g>
+  <g transform="translate(320 177)">
+    <use xlink:href="#top" y="26" fill="#0057d2" opacity=".24" filter="url(#blur)"/>
+    <use xlink:href="#side" fill="url(#edge)"/>
+    <use xlink:href="#top" fill="url(#glass)" stroke="white" stroke-width="2"/>
+    <use xlink:href="#top" transform="scale(.87)" stroke="#f8fdff" stroke-width="1.6"/>
+  </g>
+  <g transform="translate(320 132)">
+    <use xlink:href="#top" y="30" fill="#0040b0" opacity=".26" filter="url(#blur)"/>
+    <use xlink:href="#side" fill="url(#blueEdge)"/>
+    <use xlink:href="#top" fill="url(#blue)" stroke="#5fb9ff" stroke-width="1.5"/>
+    <use xlink:href="#top" transform="scale(.9)" stroke="white" stroke-opacity=".28" stroke-width="1.5"/>
+    <use xlink:href="#spark" transform="translate(-5 3) scale(1 .83)" fill="white"/>
+    <use xlink:href="#spark" transform="translate(39 -20) scale(.31 .27)" fill="#b3e6ff"/>
+  </g>
+  <g fill="white"><circle cx="227" cy="160" r="2"/><circle cx="235" cy="164.5" r="2"/><circle cx="243" cy="169" r="2"/></g>
+  <g transform="translate(75 62) skewY(-13)" filter="url(#lift)">
+    <path d="M17 0h73q13 0 13 13v47q0 13-13 13H52L32 89V73H17Q4 73 4 60V13Q4 0 17 0Z" fill="url(#edge)" transform="translate(5 4)"/>
+    <path d="M17 0h73q13 0 13 13v47q0 13-13 13H52L32 89V73H17Q4 73 4 60V13Q4 0 17 0Z" fill="url(#face)" stroke="#fff" stroke-width="2"/>
+    <path d="M27 26h51M27 43h33" stroke="#0057d2" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(459 44) skewY(13)" filter="url(#lift)">
+    <rect x="-5" y="4" width="91" height="72" rx="11" fill="url(#edge)"/>
+    <rect width="91" height="72" rx="11" fill="url(#face)" stroke="#fff" stroke-width="2"/>
+    <path d="m30 24-12 12 12 12m31-24 12 12-12 12M51 17 40 55" stroke="#0057d2" stroke-linejoin="round" stroke-linecap="round" stroke-width="5.5"/>
+  </g>
+  <g transform="translate(498 189) skewY(-11)" filter="url(#lift)">
+    <rect x="4" y="4" width="65" height="70" rx="10" fill="url(#edge)"/>
+    <rect width="65" height="70" rx="10" fill="url(#face)" stroke="white" stroke-width="2"/>
+    <path d="m17 35 10 11 22-24" stroke="#0057d2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g color="#0057d2">
+    <use xlink:href="#plus" x="200" y="256"/><use xlink:href="#plus" x="406" y="65"/>
+    <use xlink:href="#plus" x="576" y="155"/>
+  </g>
+  <g fill="#6bc0ff">
+    <use xlink:href="#spark" transform="translate(139 258) scale(.34)"/>
+    <use xlink:href="#spark" transform="translate(215 76) scale(.22)"/>
+    <use xlink:href="#spark" transform="translate(471 167) scale(.22)"/>
+    <use xlink:href="#spark" transform="translate(380 310) scale(.18)"/>
+  </g>
 </svg>

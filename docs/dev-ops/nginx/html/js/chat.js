@@ -6,16 +6,25 @@
   const $ = id => document.getElementById(id);
   const base = String(window.APP_CONFIG?.API_BASE ?? "http://127.0.0.1:8091").replace(/\/+$/, "");
   const timeout = Number(window.APP_CONFIG?.REQUEST_TIMEOUT_MS) || 180000;
-  const state = { agents: [], conversations: [], current: null, busy: false, loading: false, online: false, streamController: null, stopping: false };
+  const state = {
+    agents: [], agentId: "", conversations: [], current: null,
+    busy: false, loading: false, online: false, streamController: null, stopping: false,
+  };
   const messageViews = new WeakMap();
-  const mobile = window.matchMedia("(max-width: 800px)");
+  const touch = window.matchMedia("(pointer: coarse)");
+  let promptOffset = 0;
+  $("greetingName").textContent = login.user;
   $("userName").textContent = login.user;
   $("userAvatar").textContent = login.user.slice(0, 1).toUpperCase();
-  $("apiAddress").textContent = `${base}/api/v1/`;
+  $("apiAddress").textContent = new URL(`${base}/api/v1/`, location.href).href;
 
   function status(text = "", error = false) {
     $("status").textContent = text;
     $("status").classList.toggle("error", error);
+  }
+  function focusComposer() {
+    // 浏览历史、接收回答时不主动弹出手机键盘。
+    if (!touch.matches) $("message").focus();
   }
   function connection(online, text) {
     state.online = online;
@@ -26,13 +35,17 @@
     $("send").disabled = state.busy || state.loading || !state.online || !$("agentSelect").value || !$("message").value.trim();
     $("stop").hidden = !state.busy;
     $("stop").disabled = !state.streamController || state.stopping;
-    $("send").firstElementChild.textContent = state.busy ? "处理中" : "发送";
+    $("send").hidden = state.busy;
     $("newChat").disabled = state.busy || state.loading || !state.online || !$("agentSelect").value;
     $("agentSelect").disabled = state.busy || state.loading || !state.agents.length;
     $("connection").disabled = state.busy || state.loading;
     $("retryConnection").disabled = state.loading;
+    $("refreshAgents").disabled = state.busy || state.loading;
+    $("shuffle").disabled = state.busy || state.loading || !state.agents.length;
+    $("agentsTab").disabled = $("historyTab").disabled = state.busy;
+    $("agents").querySelectorAll("button").forEach(button => { button.disabled = state.busy || state.loading; });
     $("history").querySelectorAll("button").forEach(button => { button.disabled = state.busy || state.loading; });
-    document.querySelectorAll("[data-prompt]").forEach(button => { button.disabled = state.busy; });
+    $("suggestions").querySelectorAll("button").forEach(button => { button.disabled = state.busy || state.loading; });
   }
   function setBusy(busy) {
     state.busy = busy;
@@ -70,10 +83,86 @@
     } finally { clearTimeout(timer); }
   }
   function currentAgent() { return state.agents.find(agent => agent.agentId === $("agentSelect").value); }
+  function element(tag, className, text) {
+    const item = document.createElement(tag);
+    item.className = className;
+    if (text !== undefined) item.textContent = text;
+    return item;
+  }
+  function icon(name) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "icon");
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS(ns, "use");
+    use.setAttribute("href", "images/icons.svg#" + name);
+    svg.append(use);
+    return svg;
+  }
+  function showPage(page) {
+    if (state.busy && page !== "chat") return;
+    for (const key of ["chat", "agents", "history"]) {
+      $(key + "Panel").hidden = key !== page;
+      $(key + "Tab").setAttribute("aria-current", key === page ? "page" : "false");
+    }
+    if (page === "history") renderHistory();
+  }
+  function selectAgent(id) {
+    if (state.busy || state.loading) return;
+    if (state.agentId !== id) {
+      state.current = null;
+      $("message").value = "";
+      status();
+    }
+    $("agentSelect").value = id;
+    showPage("chat");
+    updateAgent();
+    renderConversation();
+    renderHistory();
+    focusComposer();
+  }
+  function renderSuggestions() {
+    $("suggestions").replaceChildren();
+    const id = currentAgent()?.agentId;
+    const items = Object.hasOwn(StudioStarters, id) ? StudioStarters[id] : StudioStarters.default;
+    for (const [symbol, title, description, question] of items.slice(promptOffset, promptOffset + 3)) {
+      const button = element("button", "suggestion");
+      button.type = "button";
+      button.append(icon(symbol), element("strong", "", title), element("span", "", description));
+      button.addEventListener("click", () => {
+        $("message").value = question;
+        updateControls();
+        $("message").focus();
+      });
+      $("suggestions").append(button);
+    }
+  }
+  function renderAgents() {
+    $("agents").replaceChildren();
+    if (!state.agents.length) $("agents").append(element("p", "empty", "暂无可用智能体，请刷新列表。"));
+    for (const agent of state.agents) {
+      const selected = agent === currentAgent();
+      const row = element("div", "list-row");
+      const summary = element("div", "list-summary");
+      summary.append(element("strong", "", agent.agentName));
+      if (agent.agentDesc && agent.agentDesc !== agent.agentName) summary.append(element("span", "", agent.agentDesc));
+      const action = element("button", selected ? "text-action" : "outline", selected ? "返回对话" : "选择智能体");
+      action.type = "button";
+      action.setAttribute("aria-label", action.textContent + " · " + agent.agentName);
+      action.addEventListener("click", () => selectAgent(agent.agentId));
+      row.append(icon("agent"), summary, element("span", "agent-id", "ID " + agent.agentId), action);
+      $("agents").append(row);
+    }
+  }
   function updateAgent() {
     const agent = currentAgent();
-    $("agentDescription").textContent = agent?.agentDesc || "找到合适的搭档，让灵感开始生长。";
-    $("composerAgent").textContent = agent?.agentName || "选择智能体后开始";
+    state.agentId = agent?.agentId || "";
+    $("agentDescription").textContent = agent && agent.agentDesc !== agent.agentName ? agent.agentDesc : "";
+    $("agentDescription").title = $("agentDescription").textContent;
+    $("agentSelect").title = agent?.agentName || "切换智能体";
+    promptOffset = 0;
+    renderSuggestions();
+    renderAgents();
     updateControls();
   }
   async function loadAgents() {
@@ -103,46 +192,53 @@
       renderHistory();
     }
   }
-  function sidebar(open) {
-    open = open && mobile.matches;
-    $("sidebar").classList.toggle("open", open);
-    $("sidebar").inert = mobile.matches && !open;
-    document.querySelector(".workbench").inert = open;
-    $("sidebarScrim").hidden = !open;
-    $("menuToggle").setAttribute("aria-expanded", String(open));
-    $("menuToggle").setAttribute("aria-label", open ? "收起导航" : "展开导航");
-    if (open) $("sidebar").querySelector("a").focus();
-  }
   function scrollBottom() { $("conversationScroll").scrollTop = $("conversationScroll").scrollHeight; }
   function renderHistory() {
     $("history").replaceChildren();
     $("historyCount").textContent = String(state.conversations.length);
-    if (!state.conversations.length) {
-      const empty = document.createElement("p");
-      empty.className = "history-empty";
-      empty.textContent = "从一个问题开始，让好想法留下痕迹。";
+    $("historyCount").hidden = !state.conversations.length;
+    const query = $("historySearch").value.trim().toLowerCase();
+    const matches = state.conversations.filter(item =>
+      item.agentName.toLowerCase().includes(query) ||
+      item.title.toLowerCase().includes(query) ||
+      item.messages.some(message => message.content.toLowerCase().includes(query))
+    );
+    if (!matches.length) {
+      const empty = element("div", "empty");
+      empty.append(icon("chat"), element("h2", "", query ? "未找到匹配的对话" : "暂无历史对话"),
+        element("p", "", query ? "请换个关键词再试。" : "发送第一条消息后，你可以在这里继续对话。"));
       $("history").append(empty);
     }
-    [...state.conversations].reverse().forEach(conversation => {
-      const button = document.createElement("button");
+    matches.reverse().forEach(conversation => {
+      const button = element("button", "list-row");
       button.type = "button";
-      button.classList.toggle("active", conversation === state.current);
       if (conversation === state.current) button.setAttribute("aria-current", "true");
-      const title = document.createElement("span");
-      title.textContent = conversation.title;
+      const summary = element("span", "list-summary");
+      summary.append(element("strong", "", conversation.title), element("span", "", conversation.agentName));
       button.title = conversation.title;
-      button.append(title);
+      button.append(icon("chat"), summary, element("span", "turn-count", conversation.messages.length / 2 + " 轮对话"), icon("right"));
       button.disabled = state.busy || state.loading;
       button.addEventListener("click", () => {
         if (state.busy || state.loading) return;
-        if (!state.agents.some(agent => agent.agentId === conversation.agentId)) { status("该对话的智能体已不可用，请重新选择。", true); return; }
+        if (!state.agents.some(agent => agent.agentId === conversation.agentId)) {
+          showPage("chat");
+          status("该对话的智能体已不可用，请重新选择。", true);
+          return;
+        }
         state.current = conversation;
         $("agentSelect").value = conversation.agentId;
         $("message").value = "";
-        status(); updateAgent(); renderConversation(); renderHistory(); sidebar(false);
+        status(); showPage("chat"); updateAgent(); renderConversation(); renderHistory(); focusComposer();
       });
       $("history").append(button);
     });
+  }
+  // 只有整条回答是单个代码块才去掉围栏。所有正文仍通过 textContent 写入。
+  function answerCode(message) {
+    if (message.role !== "agent" || message.pending) return null;
+    const fenced = /^```([\w+#.-]*)[ \t]*\r?\n([\s\S]*?)\r?\n```$/.exec(message.content.trim());
+    if (!fenced || fenced[2].includes("```")) return null;
+    return { language: fenced[1] || "代码", text: fenced[2] };
   }
   function addMessage(message, conversation) {
     const row = document.createElement("article");
@@ -151,7 +247,7 @@
     meta.className = "message-meta";
     const mark = document.createElement("span");
     mark.className = "message-mark";
-    mark.textContent = message.role === "user" ? login.user.slice(0, 1).toUpperCase() : "✳";
+    mark.append(icon(message.role === "user" ? "user" : "agent"));
     const author = document.createElement("span");
     author.textContent = message.role === "user" ? "你" : conversation.agentName;
     const time = document.createElement("time");
@@ -160,16 +256,20 @@
     meta.append(mark, author, time);
     const bubble = document.createElement("div");
     bubble.className = "bubble";
-    const content = document.createElement("p");
+    const code = answerCode(message);
+    const content = document.createElement(code ? "pre" : "p");
     content.className = "message-content";
-    content.textContent = message.content || (message.pending ? "正在思考，让好想法慢慢成形…" : "");
+    if (code) {
+      bubble.append(element("span", "code-language", code.language));
+    }
+    content.textContent = code ? code.text : message.content || (message.pending ? "正在准备回答…" : "");
     bubble.append(content);
     if (message.role === "agent" && !message.pending) {
       const actions = document.createElement("div");
       actions.className = "message-actions";
       const action = document.createElement("button");
       action.type = "button";
-      action.textContent = message.error ? "重新发送" : "复制回答";
+      action.textContent = message.error ? "重新发送" : code ? "复制代码" : "复制回答";
       action.addEventListener("click", async () => {
         if (message.error) {
           if (state.busy || state.loading) return;
@@ -177,8 +277,13 @@
           updateControls(); $("message").focus();
           status("问题已放回输入框，确认后发送。");
         } else {
-          try { await navigator.clipboard.writeText(message.content); action.textContent = "已复制"; }
-          catch { status("浏览器未允许复制，请选中回答文字复制。", true); }
+          try { await navigator.clipboard.writeText(content.textContent); action.textContent = "已复制"; }
+          catch {
+            // 局域网 HTTP 在部分手机浏览器中没有 Clipboard API，选中正文供系统菜单复制。
+            const selection = window.getSelection();
+            selection?.selectAllChildren(content);
+            status(selection?.toString() ? "已选中回答，请使用系统菜单复制。" : "请长按回答文字进行复制。");
+          }
         }
       });
       actions.append(action); bubble.append(actions);
@@ -187,19 +292,26 @@
     $("messages").append(row);
     messageViews.set(message, { row, content });
   }
-  function renderConversation() {
+  function renderConversation(preserveScroll = false) {
+    const scroll = $("conversationScroll");
+    const previous = scroll.scrollTop;
+    const follow = !preserveScroll || scroll.scrollHeight - previous - scroll.clientHeight < 100;
     const conversation = state.current;
     const messages = conversation?.messages || [];
-    $("welcome").hidden = messages.length > 0;
+    const inProgress = messages.length > 0;
+    $("welcome").hidden = $("starter").hidden = inProgress;
+    $("chatPanel").classList.toggle("with-messages", inProgress);
+    $("message").placeholder = inProgress ? "继续提问…" : "输入你的问题，或从下方选择一个示例…";
     $("messages").hidden = !messages.length;
     $("messages").replaceChildren();
     messages.forEach(message => addMessage(message, conversation));
-    scrollBottom();
+    if (follow) scrollBottom();
+    else scroll.scrollTop = previous;
   }
   async function createConversation(agent) {
     const data = await request("create_session", { agentId: agent.agentId, userId: login.user });
     if (!data?.sessionId || typeof data.sessionId !== "string") throw new Error("创建对话失败：服务未返回会话编号");
-    const conversation = { sessionId: data.sessionId, agentId: agent.agentId, agentName: agent.agentName, title: "新的灵感", messages: [] };
+    const conversation = { sessionId: data.sessionId, agentId: agent.agentId, agentName: agent.agentName, title: "新对话", messages: [] };
     state.conversations.push(conversation);
     state.current = conversation;
     renderHistory();
@@ -208,13 +320,13 @@
   $("newChat").addEventListener("click", async () => {
     const agent = currentAgent();
     if (!agent || state.busy || state.loading) return;
-    setBusy(true); status("正在准备新的对话…");
+    showPage("chat"); setBusy(true); status("正在准备新的对话…");
     try {
       await createConversation(agent);
       $("message").value = "";
-      renderConversation(); sidebar(false); status("新的对话已准备好，写下你的第一个问题吧。");
+      renderConversation(); status("新对话已创建。");
     } catch (error) { status(error.message, true); }
-    finally { setBusy(false); $("message").focus(); }
+    finally { setBusy(false); focusComposer(); }
   });
   $("composer").addEventListener("submit", async event => {
     event.preventDefault();
@@ -225,7 +337,7 @@
     let answer;
     try {
       const conversation = state.current || await createConversation(agent);
-      if (!conversation.messages.length) conversation.title = question.slice(0, 28);
+      if (!conversation.messages.length) conversation.title = question;
       conversation.messages.push({ role: "user", content: question, time: Date.now() });
       answer = { role: "agent", content: "", pending: true, time: Date.now() };
       conversation.messages.push(answer);
@@ -275,21 +387,22 @@
     } catch (error) {
       if (answer) { answer.content ||= `这次没有收到回答。${error.message}`; answer.error = true; answer.question = question; answer.pending = false; }
       status(error.message, true);
-    } finally { renderConversation(); setBusy(false); $("message").focus(); }
+    } finally { renderConversation(true); setBusy(false); focusComposer(); }
   });
   $("message").addEventListener("input", updateControls);
   $("message").addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229) { event.preventDefault(); $("composer").requestSubmit(); }
   });
-  $("agentSelect").addEventListener("change", () => {
-    state.current = null;
-    $("message").value = "";
-    status(); updateAgent(); renderConversation(); renderHistory();
+  $("agentSelect").addEventListener("change", () => selectAgent($("agentSelect").value));
+  for (const key of ["chat", "agents", "history"]) {
+    $(key + "Tab").addEventListener("click", () => showPage(key));
+  }
+  $("historySearch").addEventListener("input", renderHistory);
+  $("refreshAgents").addEventListener("click", loadAgents);
+  $("shuffle").addEventListener("click", () => {
+    promptOffset = promptOffset ? 0 : 3;
+    renderSuggestions();
   });
-  document.querySelectorAll("[data-prompt]").forEach(button => button.addEventListener("click", () => {
-    $("message").value = button.dataset.prompt;
-    updateControls(); $("message").focus();
-  }));
   $("stop").addEventListener("click", () => {
     if (state.streamController) {
       state.stopping = true;
@@ -301,12 +414,5 @@
   window.addEventListener("beforeunload", () => state.streamController?.abort());
   $("connection").addEventListener("click", loadAgents);
   $("retryConnection").addEventListener("click", loadAgents);
-  $("menuToggle").addEventListener("click", () => sidebar(!$("sidebar").classList.contains("open")));
-  $("sidebarScrim").addEventListener("click", () => { sidebar(false); $("menuToggle").focus(); });
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && $("sidebar").classList.contains("open")) { sidebar(false); $("menuToggle").focus(); }
-  });
-  mobile.addEventListener("change", () => sidebar(false));
-  sidebar(false);
   loadAgents();
 })();

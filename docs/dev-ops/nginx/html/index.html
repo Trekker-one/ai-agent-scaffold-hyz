@@ -2,47 +2,137 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#183f36" />
-  <title>原野 · 智能体工作室</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#f5f6f7" />
+  <title>智能体工作台 · Agent Studio</title>
+  <link rel="icon" href="images/mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="css/studio.css" />
   <script src="js/config.js" defer></script>
   <script src="js/shared.js" defer></script>
   <script src="js/stream.js" defer></script>
+  <script src="js/starters.js" defer></script>
   <script src="js/chat.js" defer></script>
 </head>
 <body class="workspace">
-  <button class="sidebar-scrim" id="sidebarScrim" aria-label="收起导航" hidden></button>
-  <aside class="sidebar" id="sidebar" aria-label="工作室导航">
-    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">✳</span><span>原野<span class="brand-caption">AGENT STUDIO</span></span></a>
-    <button class="new-chat" id="newChat" type="button"><span aria-hidden="true">＋</span> 开启新对话 <span class="button-arrow" aria-hidden="true">↗</span></button>
-    <div class="nav-label">工作空间 <span>01</span></div>
-    <div class="nav-current"><span aria-hidden="true">◈</span> 智能体对话 <span class="nav-dot"></span></div>
-    <div class="history-heading"><span class="nav-label">本次访问的对话</span><span id="historyCount">0</span></div>
-    <nav class="history" id="history" aria-label="本次访问的对话"><p class="history-empty">从一个问题开始，<br />让好想法留下痕迹。</p></nav>
-    <div class="sidebar-note"><span aria-hidden="true">✧</span><p>留一点空间，<br />给下一个好想法。</p><small>THINK. CREATE. GROW.</small></div>
-    <div class="account"><span class="avatar" id="userAvatar">A</span><div><strong id="userName">admin</strong><small>个人工作空间</small></div><button class="icon-button" id="logout" title="退出登录" aria-label="退出登录" type="button">↪</button></div>
-  </aside>
-  <main class="workbench">
-    <header class="topbar">
-      <div class="breadcrumb"><button class="icon-button menu-button" id="menuToggle" aria-label="展开导航" aria-expanded="false" aria-controls="sidebar" type="button">☰</button><span>工作空间</span><span class="slash">/</span><strong>智能体对话</strong></div>
-      <button class="connection" id="connection" type="button" title="重新检查连接"><span class="connection-dot"></span><span id="connectionText">正在连接</span><span aria-hidden="true">↻</span></button>
-    </header>
-    <section class="agent-toolbar" aria-label="当前智能体">
-      <div class="agent-icon" aria-hidden="true">✳</div><div class="agent-picker"><label for="agentSelect">与你协作的智能体</label><select id="agentSelect" disabled><option value="">正在加载…</option></select></div>
-      <p id="agentDescription">找到合适的搭档，让灵感开始生长。</p><span class="workspace-label">YOUR CREATIVE SPACE</span>
-    </section>
-    <div class="conversation-scroll" id="conversationScroll">
-      <section class="welcome" id="welcome" aria-labelledby="welcomeTitle">
-        <div class="welcome-copy"><div class="eyebrow"><span></span> A LITTLE SPARK, A NEW POSSIBILITY</div><h1 id="welcomeTitle">让想法，<br />在这里<span>生长。</span></h1><p>一个问题，一次探索，一步向前。<br />和你的 AI 搭档一起，把脑海中的可能变成现实。</p><div class="welcome-signature"><span aria-hidden="true">↗</span> 从好奇开始，不必有标准答案</div></div>
-        <img class="welcome-art" src="images/ai-hero.svg" alt="由轨道、叶片与几何形状构成的灵感花园" />
-        <div class="suggestions-heading"><h2>给灵感一个起点</h2><span>试试这样开始 <span aria-hidden="true">↙</span></span></div>
-        <div class="suggestions"><button type="button" data-prompt="请介绍一下你的能力，以及你可以如何帮助我。"><span class="suggestion-icon peach" aria-hidden="true">✧</span><strong>认识你的 AI 搭档</strong><span>探索能力，找到协作的方式</span><b aria-hidden="true">↗</b></button><button type="button" data-prompt="我想为一个新项目寻找灵感，请先问我几个问题，帮我梳理思路。"><span class="suggestion-icon sage" aria-hidden="true">⌘</span><strong>一起打开新思路</strong><span>从模糊想法，到清晰方向</span><b aria-hidden="true">↗</b></button><button type="button" data-prompt="请帮我把一个目标拆解成可执行的行动计划，先询问我的目标和时间安排。"><span class="suggestion-icon sand" aria-hidden="true">↗</span><strong>让计划落地</strong><span>拆解目标，迈出第一步</span><b aria-hidden="true">↗</b></button></div>
-      </section>
-      <section class="messages" id="messages" aria-label="对话记录" aria-live="polite" aria-relevant="additions" hidden></section>
+  <header class="topbar">
+    <div class="rail">
+      <div class="brand"><img src="images/mark.svg" width="37" height="34" alt="" />Agent Studio</div>
+      <div class="utilities">
+        <button class="connection" id="connection" type="button" title="重新检查连接">
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#cloud"/></svg>
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#offline"/></svg>
+          <span id="connectionText">正在连接</span>
+        </button>
+        <button class="utility" id="help" type="button" aria-label="使用帮助" title="使用帮助">
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#help"/></svg><span>使用帮助</span>
+        </button>
+        <div class="account">
+          <div class="avatar" id="userAvatar" aria-hidden="true"></div><span id="userName"></span>
+          <button type="button" id="logout" class="icon-button" aria-label="退出登录" title="退出登录">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#logout"/></svg>
+          </button>
+        </div>
+      </div>
     </div>
-    <div class="composer-area"><div class="status-line" id="status" role="status" aria-live="polite"></div><form class="composer" id="composer"><label class="sr-only" for="message">输入你的问题</label><textarea id="message" rows="2" maxlength="20000" placeholder="写下你的问题，或一个尚未成形的想法…"></textarea><div class="composer-bottom"><span><span class="small-spark" aria-hidden="true">✳</span> <span id="composerAgent">选择智能体后开始</span></span><div class="composer-actions"><button class="stop-button" id="stop" type="button" hidden><span aria-hidden="true">■</span> 停止生成</button><button class="send-button" id="send" type="submit" disabled><span>发送</span><span aria-hidden="true">↑</span></button></div></div></form><div class="composer-footer"><span>AI 的回答可能存在偏差，请核实重要信息。</span><span class="keyboard-hint">Enter 发送 · Shift + Enter 换行</span></div></div>
+  </header>
+  <nav class="navigation" aria-label="工作台">
+    <div class="rail">
+      <span class="breadcrumb">工作空间<svg class="icon" aria-hidden="true"><use href="images/icons.svg#right"/></svg></span>
+      <div class="tabs">
+        <button id="chatTab" type="button" aria-controls="chatPanel" aria-current="page">智能体对话</button>
+        <button id="agentsTab" type="button" aria-controls="agentsPanel">智能体目录</button>
+        <button id="historyTab" type="button" aria-controls="historyPanel">历史对话<span id="historyCount" hidden>0</span></button>
+      </div>
+      <button class="outline" id="newChat" type="button" aria-label="新建对话" title="新建对话" disabled>
+        <svg class="icon" aria-hidden="true"><use href="images/icons.svg#plus"/></svg><span>新建对话</span>
+      </button>
+    </div>
+  </nav>
+  <main class="workbench">
+    <section id="chatPanel" class="chat-panel" aria-labelledby="chatTab">
+      <div class="conversation-scroll" id="conversationScroll">
+        <section class="welcome column" id="welcome" aria-labelledby="welcomeTitle">
+          <div class="greeting">
+            <h1 id="welcomeTitle">你好，<span id="greetingName"></span></h1>
+            <p>今天想和智能体聊些什么？</p>
+          </div>
+          <img class="welcome-art" src="images/ai-hero.svg" alt="" />
+        </section>
+        <section class="messages column" id="messages" aria-label="对话记录" aria-live="polite" aria-relevant="additions" hidden></section>
+      </div>
+      <div class="composer-area column">
+        <div class="status-line" id="status" role="status"></div>
+        <form class="composer" id="composer">
+          <label class="sr-only" for="message">输入你的问题</label>
+          <textarea id="message" rows="3" maxlength="20000" placeholder="输入你的问题，或从下方选择一个示例…" enterkeyhint="send"></textarea>
+          <div class="composer-bottom">
+            <div class="agent-picker">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#agent"/></svg>
+              <label for="agentSelect" class="sr-only">切换智能体</label>
+              <select id="agentSelect" aria-describedby="agentDescription" disabled><option value="">正在加载…</option></select>
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#down"/></svg>
+            </div>
+            <span id="agentDescription"></span>
+            <button class="primary" id="stop" type="button" hidden>
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#stop"/></svg>停止生成
+            </button>
+            <button class="primary" id="send" type="submit" disabled>
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#send"/></svg>发送
+            </button>
+          </div>
+        </form>
+        <div class="composer-footer"><span>AI 生成的内容可能有误，请核实重要信息。</span><span class="keyboard-hint">Enter 发送　Shift + Enter 换行</span></div>
+      </div>
+      <section id="starter" class="starter" aria-labelledby="starterTitle">
+        <div class="column">
+          <div class="section-header">
+            <h2 id="starterTitle">快速开始</h2>
+            <button type="button" id="shuffle" class="text-action">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#refresh"/></svg>换一组
+            </button>
+          </div>
+          <div class="suggestions" id="suggestions"></div>
+        </div>
+      </section>
+    </section>
+    <section class="list-panel" id="agentsPanel" aria-labelledby="agentsTab" hidden>
+      <div class="panel-intro">
+        <div class="column">
+          <div><h1>智能体目录</h1><p>选择智能体后，在对话中输入问题。</p></div>
+          <button type="button" class="outline" id="refreshAgents"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#refresh"/></svg>刷新列表</button>
+        </div>
+      </div>
+      <div class="column" id="agents"></div>
+    </section>
+    <section class="list-panel" id="historyPanel" aria-labelledby="historyTab" hidden>
+      <div class="panel-intro">
+        <div class="column">
+          <div><h1>历史对话</h1><p>仅显示本次访问的对话，刷新或退出后清空。</p></div>
+          <label class="field search">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#search"/></svg>
+            <input type="search" id="historySearch" placeholder="搜索对话或智能体" aria-label="搜索对话或智能体" />
+          </label>
+        </div>
+      </div>
+      <div id="history" class="column" aria-live="polite"></div>
+    </section>
   </main>
-  <dialog class="backend-dialog" id="backendDialog" aria-labelledby="backendTitle"><form method="dialog"><button class="dialog-close icon-button" aria-label="关闭提示">×</button></form><span class="dialog-symbol" aria-hidden="true">↗</span><h2 id="backendTitle">暂时无法连接工作室</h2><p id="backendReason">请确认后端服务已启动，然后重试连接。</p><details><summary>连接详情</summary><p>可在 js/config.js 中配置服务地址。</p><code id="apiAddress"></code></details><button class="primary-button" id="retryConnection" type="button">重新连接 <span aria-hidden="true">↻</span></button></dialog>
+  <dialog id="backendDialog" aria-labelledby="backendTitle">
+    <form method="dialog"><button class="icon-button" aria-label="关闭提示"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#close"/></svg></button></form>
+    <h2 id="backendTitle">无法连接智能体服务</h2>
+    <p id="backendReason"></p>
+    <details><summary>连接详情</summary><p>可在 js/config.js 中配置服务地址。</p><code id="apiAddress"></code></details>
+    <button class="primary" id="retryConnection" type="button">重新连接</button>
+  </dialog>
+  <dialog id="helpDialog" aria-labelledby="helpTitle">
+    <form method="dialog"><button class="icon-button" aria-label="关闭帮助"><svg class="icon" aria-hidden="true"><use href="images/icons.svg#close"/></svg></button></form>
+    <h2 id="helpTitle">使用帮助</h2>
+    <h3>开始对话</h3>
+    <p>在输入框下方切换智能体。点击示例可以填入问题，编辑后再发送。Enter 发送，Shift + Enter 换行。</p>
+    <h3>继续之前的对话</h3>
+    <p>在“历史对话”中选择一条记录，系统会恢复原来的智能体和会话。记录仅在当前页面保留。</p>
+    <h3>停止与重试</h3>
+    <p>回复时可停止生成，已收到的文字会保留。如果服务中断，点击顶部的连接图标重试。</p>
+  </dialog>
 </body>
 </html>

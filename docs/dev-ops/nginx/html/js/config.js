@@ -1,6 +1,5 @@
 window.APP_CONFIG = {
-  API_BASE: "http://127.0.0.1:8091",
-  // 智能体执行工具可能耗时较长；列表查询独立使用 15 秒超时。
+  // 本机兼容独立静态服务器。手机预览和反向代理相对当前页面请求同源 API。
+  API_BASE: ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname) ? "http://127.0.0.1:8091" : ".",
   REQUEST_TIMEOUT_MS: 180000,
 };
-

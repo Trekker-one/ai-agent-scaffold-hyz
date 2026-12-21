@@ -7,30 +7,51 @@
 - 静态页面目录：`docs/dev-ops/nginx/html`
   - `login.html`：演示登录（默认 `admin/admin`），写入 cookie 后跳转 `index.html`
   - `index.html`：对话页面（未登录跳转 `login.html`）
-  - `images/ai-hero.svg`：页面效果图
+  - `images/ai-hero.svg`、`mark.svg`、`icons.svg`：工作台插图、标志与图标
   - `js/config.js`：前端配置（服务端地址）
-  - `css/studio.css`：原野工作室的共享样式与响应式布局
+  - `css/studio.css`：Agent Studio 共享样式与响应式布局
+  - `fonts/`：Inter Variable 拉丁字符子集及 SIL Open Font License，中文使用系统字体
   - `js/shared.js`：Cookie 登录态读写
   - `js/login.js`：演示账号校验与登录跳转
   - `js/chat.js`：接口请求、会话管理和消息展示
+  - `js/starters.js`：按智能体 ID 匹配问题示例，其他智能体使用通用示例
   - `js/stream.js`：POST SSE 解析、UTF-8 分块解码与终止事件检查
+- 手机预览脚本 [preview.py](../dev-ops/nginx/preview.py) 位于静态目录外，使用 Python 3.9+ 标准库。
 
 ## 本地预览与界面行为
 
-在项目根目录执行 `python3 -m http.server 8088 --directory docs/dev-ops/nginx/html`，
+在项目根目录执行 `python3 -m http.server 8088 --bind 127.0.0.1 --directory docs/dev-ops/nginx/html`，
 浏览器访问 `http://127.0.0.1:8088/login.html`。请通过 HTTP 访问，以便浏览器正常保存 Cookie。
 
-新 UI 采用米白纸感、深绿导航和陶土橙点缀；登录页保留左侧介绍与插画、右侧登录表单。
-手机端导航收起为抽屉，输入框始终位于工作区底部。
+登录页在宽屏上左侧展示介绍与插图，右侧显示表单。工作台采用 SAP 风格的浅灰顶栏和白底标签导航，
+用蓝色下划线标记当前位置。手机端按单列排列示例，标签可横向滚动。进入对话后输入框留在底部。
 
-- 默认自动选中接口返回的第一个智能体，展示其名称与描述。
+- 默认选中接口返回的第一个智能体。可在输入框下方切换，或进入“智能体目录”查看列表和刷新。
+- 点击“快速开始”中的示例只填入草稿，确认发送后才请求模型。
 - 输入法选词时按回车不会误发送；Enter 发送，Shift + Enter 换行。
 - 对话等待期间禁止切换智能体、新建或重复发送，可以继续起草下一条消息。
-- 侧栏记录仅保存在当前页面内存中，刷新或退出后清空；可切换回原会话继续提问。
-- 回答按纯文本保留换行，接口返回的 HTML 不会被执行；支持复制回答。
+- “历史对话”可按智能体、标题及消息正文搜索，点击恢复原智能体和会话。记录仅在当前页面内存中，刷新或退出后清空。
+- 回答按纯文本保留换行，接口返回的 HTML 不会被执行。整条回答为单个代码块时，复制自动去掉代码围栏。浏览器不支持剪贴板时可用系统菜单复制。
 - 回答逐段显示在同一个气泡中；支持停止生成，中断或失败时保留已收到的正文。
 - 请求失败提供“重新发送”，将问题放回输入框，由用户确认发送。
 - 列表请求超时为 15 秒；会话/对话超时由 `REQUEST_TIMEOUT_MS` 配置，默认 180 秒。
+
+## 手机临时预览
+
+手机和 Mac 连接同一个可信 Wi-Fi 或热点。先在 Mac 启动 Java 服务，建议用 JVM 参数 `-Dserver.address=127.0.0.1` 限定监听地址。确认 `http://127.0.0.1:8091/api/v1/query_ai_agent_config_list` 可用后，在项目根目录执行以下命令。示例假设 Wi-Fi 网卡为 `en0`。
+
+```bash
+python3 docs/dev-ops/nginx/preview.py --bind "$(ipconfig getifaddr en0)"
+```
+
+1. 脚本在指定的局域网地址和 8088 端口启动 `ThreadingHTTPServer`，每次用 `secrets.token_urlsafe(16)` 创建随机路径。手机访问终端打印的完整地址，形如 `http://<Mac-IP>:8088/<随机路径>/login.html`。
+2. 页面资源、登录跳转和 API 使用相对路径。以 `chat_stream` 为例，手机请求 `/<随机路径>/api/v1/chat_stream`。脚本校验 Host 和路径前缀，失败返回 404。静态文件限定在 `html/` 内。
+3. 脚本去掉前缀，只向本机 8091 转发查询智能体列表的 GET，以及创建会话和流式对话的 POST。SSE 使用 `read1` 分段读取，写回手机后立即 `flush`。普通 `python3 -m http.server` 只提供静态文件，不能代理这些 API。
+4. `time.monotonic()` 计算剩余时间，默认运行 120 分钟。可用 `--minutes 30` 修改时长，用 `--port 8089` 切换端口。按 Ctrl+C 可提前关闭。重新启动会换链接。到期后即使浏览器仍保存登录 Cookie，也无法继续访问这个入口。
+
+如果只在 Mac 上能打开，检查手机是否和 Mac 同网、局域网 IP 是否改变、防火墙是否允许 Python 接收入站连接，以及热点有无隔离设备。无需向局域网开放 Java 端口。
+
+这是局域网 HTTP 临时预览。随机路径没有用户身份校验，持有链接且能连接该网络的人都可以调用模型，可能产生费用。请勿向外转发链接、在不可信网络使用或输入敏感信息。
 
 ## 前端配置（API_BASE）
 
@@ -38,7 +59,8 @@
 
 - 文件：`docs/dev-ops/nginx/html/js/config.js`
 - 配置项：`window.APP_CONFIG.API_BASE`
-- 默认值：`http://127.0.0.1:8091`
+- 本机从 `127.0.0.1`、`localhost` 或 `[::1]` 打开时直连 `http://127.0.0.1:8091`。
+- 其他地址默认使用 `.`，请求当前页面所在目录下的 `api/v1/`，需由手机预览脚本或反向代理转发。独立部署时也可指定浏览器可达的 Java 根地址。
 
 `index.html` 会读取该配置，拼接为完整接口地址（例如：`${API_BASE}/api/v1/query_ai_agent_config_list`）。
 
@@ -47,7 +69,7 @@
 - cookie 名称：`ai_agent_login`
 - cookie 内容（JSON 字符串）：`{"user":"admin","ts":<登录时间戳>}`
 - `login.html`：
-  - 登录成功写入 cookie
+  - 登录成功写入 cookie，默认保留 7 天。取消勾选后使用浏览器会话 cookie。
   - 已存在 cookie 时直接跳转 `index.html`
 - `index.html`：
   - 读取 cookie 获取 `userId`（即 `payload.user`）
@@ -123,7 +145,7 @@
 - 点击【新建】：立即创建新的 `sessionId` 并作为“当前会话”
 - 首次【发送】但尚未创建会话：自动创建一次会话
 - 后续发送：复用当前 `sessionId`
-- 切换智能体：会清空当前 `sessionId` 和消息显示，下一次发送创建新会话；侧栏仍可返回之前的对话
+- 切换智能体：会清空当前 `sessionId` 和消息显示，下一次发送创建新会话。可在“历史对话”返回之前的对话。
 
 ### 3）普通对话（保留兼容，UI 当前使用下方流式接口）
 
@@ -190,7 +212,7 @@ runner:
 
 并行工作流必须显式指定输出节点。循环中的节点会重复产生回答；如果需要只流式显示最终结果，应在循环结束后增加独立的最终回答节点。
 
-点击“停止生成”、页面关闭或连接断开时取消订阅，取消信号通过 Reactive Streams 传回模型请求。服务端对远端断开的检测依赖容器错误回调或下一次写入，心跳用于缩短无正文时的检测等待。
+点击“停止生成”或关闭页面时，前端通过 AbortController 中止读取。服务端检测到断开后释放 SSE 订阅，检测时机依赖容器回调或下一次写入。心跳有助于缩短等待，客户端停止显示并不能保证上游模型立即停止生成。
 
 当前页面直接请求 `API_BASE`。若后续由 Nginx 代理 `/api/`，需对代理路径配置 `proxy_buffering off; proxy_cache off;`、合适的 `proxy_read_timeout`，并允许透传 SSE。接口也返回 `X-Accel-Buffering: no` 与 `Cache-Control: no-cache, no-transform`。
 
@@ -209,13 +231,13 @@ runner:
 ## 服务端不可用时的提示策略
 
 当浏览器出现以下常见问题时（服务端没启动、端口不通、跨域失败导致 `fetch` 抛错）：
-- 页面会弹出“服务端接口不可用”的遮罩弹窗
+- 页面会弹出“无法连接智能体服务”的遮罩弹窗
 - 弹窗会提示检查 `docs/dev-ops/nginx/html/js/config.js` 的 `API_BASE` 是否被更换
-- 弹窗提供“我已启动，重试”：重新拉取智能体列表
+- 点击弹窗中的“重新连接”可重新拉取智能体列表
 
 ## 常见问题排查
 
-1. 页面提示“服务端接口不可用”
+1. 页面提示“无法连接智能体服务”
    - 检查后端服务是否启动、端口是否为 8091
    - 检查 `docs/dev-ops/nginx/html/js/config.js` 的 `API_BASE` 是否正确
 2. 浏览器控制台出现 CORS 错误
